@@ -1,4 +1,4 @@
-import {pixels} from './linear-png.js';
+import {loadPreview} from './preview.js';
 import {adjustments,ranges,ratios} from './adjustments.js';
 import {detents,prepareTicks,stopTicks} from './detents.js';
 import {directLink} from './direct.js';
@@ -228,16 +228,15 @@ function paint(){
  }
  const data={settings:original?{}:{...values()},version:photoVersion};
  const transfer=[];
- if(inputFrame){Object.assign(data,inputFrame);transfer.push(inputFrame.rgb);inputFrame=null}
+ if(inputFrame){Object.assign(data,inputFrame);transfer.push(inputFrame.rgb||inputFrame.png);inputFrame=null}
  renderBusy=true;paintWanted=false;developer.postMessage(data,transfer);
 }
 async function openPixels(photo,version,signal){
  const response=await fetch(photo.linear,{signal});
  if(!response.ok)throw Error('RAW working image unavailable');
- const bytes=pixels(await response.arrayBuffer(),photo.width,photo.height);
- if(bytes.byteLength!==photo.width*photo.height*6)throw Error('Unexpected RAW working image size');
+ const png=await response.arrayBuffer();
  if(page!=='editor'||version!==photoVersion)return;
- inputFrame={width:photo.width,height:photo.height,rgb:bytes};source=true;paint();
+ inputFrame={width:photo.width,height:photo.height,png};source='linear';paint();
 }
 function selectPhoto(i){
  idx=i;original=false;const version=++photoVersion;source=null;inputFrame=null;
@@ -249,7 +248,16 @@ function selectPhoto(i){
  if(b.offsetLeft<strip.scrollLeft||b.offsetLeft+b.offsetWidth>strip.scrollLeft+strip.clientWidth)strip.scrollLeft=b.offsetLeft-strip.clientWidth/2;
  const link=$('#rawOriginal');link.href=photo.raw;link.title=photo.camera||'Original camera file';
  ui();
- openPixels(photo,version,photoAbort.signal).catch(e=>{if(page==='editor'&&version===photoVersion&&e.name!=='AbortError')say('RAW image could not load. Select the thumbnail to retry.')});
+ const signal=photoAbort.signal;
+ const thumb=b.querySelector('img');
+ if(thumb.complete&&thumb.naturalWidth){canvas.width=thumb.naturalWidth;canvas.height=thumb.naturalHeight;canvas.getContext('2d').drawImage(thumb,0,0)}
+ loadPreview(photo,signal).then(frame=>{
+  if(!signal.aborted&&photoVersion===version&&source!=='linear'){inputFrame=frame;source='preview';paint()}
+ }).catch(()=>{});
+ const upgrade=setTimeout(()=>openPixels(photo,version,signal).catch(()=>{
+  if(!signal.aborted)say('High-quality image unavailable. Select the photo again to retry.')
+ }),200);
+ signal.addEventListener('abort',()=>clearTimeout(upgrade),{once:true});
 }
 
 function pairing(message=''){app.innerHTML=topbar('Touch controller')+'<div class="pairPage"><section><div class="pairArt" aria-hidden="true">'+hardware()+'</div><small class="eyebrow">TOUCH CONTROLLER</small><h1>Pair with your editor.</h1><p>On the laptop, open the photo editor and select <b>Pair controller</b>. Enter its six-digit code here.</p><form><label for="code">Editor code</label><input id="code" type="text" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required><label class="tickOption"><input id="tickSound" type="checkbox"> Audible wheel ticks</label><button class="button primary">'+icon('link',16)+'Pair controller</button></form><p class="error" role="status">'+esc(message)+'</p><a href="#home">Back to workspace</a></section></div>';bindHeader();$('#tickSound').checked=localStorage.getItem('wheelSound')===null?!navigator.vibrate:localStorage.getItem('wheelSound')==='on';const form=$('form');form.onsubmit=async e=>{e.preventDefault();const sound=$('#tickSound').checked;localStorage.setItem('wheelSound',sound?'on':'off');prepareTicks(sound);const code=$('#code').value,v=gen;form.querySelector('button').disabled=true;$('.error').textContent='Connecting…';document.documentElement.requestFullscreen?.().catch(()=>{});try{const r=await api('join',{code});if(v!==gen)return;room={code,...r};seq=0;consoleView();peer=makePeer("controller");peer.start();pump(v)}catch(e){if(v!==gen)return;$('.error').textContent=e.message;form.querySelector('button').disabled=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}}}
