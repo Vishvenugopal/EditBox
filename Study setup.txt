@@ -1,0 +1,16 @@
+EditBox
+
+Extract this folder and run Start EditBox.cmd on a Windows laptop with Node.js 24 or later. On macOS or Linux, run node local.mjs in the extracted folder. Open the localhost address in the editor and the printed Wi-Fi address on the tablet. Both devices need access to the laptop on port 4173.
+
+Choose Pair controller in the editor and enter the code on the tablet. Use landscape orientation. For a full-screen iPad display, open the controller from the Home Screen if Safari keeps its browser chrome visible.
+
+1 Previous photo   2 Next photo   3 Undo   4 Redo   5 Lower rating   6 Raise rating
+A Image   B Editing   C Presets   D Compare original   E Unassigned   F Apply preset
+
+In Editing, the wheel selects a slider or grading wheel. Swipe left/right for sliders or in any direction to grade shadows, midtones, or highlights. Double-tap the pad or double-click the editing control to reset its value. In Presets, the wheel selects a look and F applies it. In Image, the wheel browses photos and the surface adjusts ratings. You can use the same numbers and letters on the laptop keyboard, click a star, or drag a slider. Photo edits and ratings stay with each photo during a session. Reload the editor to begin a fresh study session.
+
+The fixed sample library uses neutral 16-bit linear sRGB working images decoded from camera RAW originals. Open Original RAW for the selected camera file, or Photo credits for its source, photographer, license, and conversion details. The app opens working images offline. Following the external original-file links requires a network connection.
+
+The controller attempts a direct WebRTC data channel after pairing. The editor displays Direct connection when this succeeds. If the network blocks it, the controller uses the paired HTTP relay. Running this bundle on the study Wi-Fi also keeps the relay on the laptop.
+
+The wheel advances one detent per 25 CSS pixels of touch movement. Each detent requests a short vibration on supported devices. Choose Audible wheel ticks before pairing for a click with each step. This is especially helpful on iPads, where Safari does not provide arbitrary vibration pulses.

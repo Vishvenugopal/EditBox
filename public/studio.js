@@ -1,0 +1,315 @@
+import {pixels} from './linear-png.js';
+import {adjustments,ranges,ratios} from './adjustments.js';
+import {detents,prepareTicks,stopTicks} from './detents.js';
+import {directLink} from './direct.js';
+import {tones,gradeKeys,gradePoint,gradeLookup,gradingPanel} from './grading.js';
+import {controls,groups as originalGroups,presets} from './controls.js';
+const app=document.querySelector('#app');
+const paths={aperture:'M12 2 20.66 7v10L12 22l-8.66-5V7Zm-8 6 9 0m6-2-5 8m6 3-5-8m-3 12-4-8m-5 3 9 0m-3-3 4-7',book:'M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1Zm9 1v14',monitor:'M2 4h20v13H2zM8 21h8m-4-4v4',pad:'M2 6h20v12H2zM6 9v6m4-5h1m-1 4h1m3-4h5',layers:'m3 8 9-5 9 5-9 5Zm0 4 9 5 9-5m-18 4 9 5 9-5',close:'m6 6 12 12m0-12L6 18',sun:'M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2m12-12 2-2M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0',link:'m9 15 6-6m-5-2 3-3a5 5 0 0 1 7 7l-3 3m-3 3-3 3a5 5 0 0 1-7-7l3-3',frame:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',image:'M3 4h18v16H3zM4 17l5-6 4 4 3-3 5 6',back:'m14 5-7 7 7 7',check:'m4 12 5 5L20 6',undo:'M8 4 3 9l5 5M3 9h11a6 6 0 0 1 0 12',redo:'m16 4 5 5-5 5m5-5H10a6 6 0 0 0 0 12'};
+function icon(n,size=20){return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[n]+'"/></svg>'}
+const $=s=>app.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=n=>String(n).padStart(2,'0');
+const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent);
+let catalog=[],page='',gen=0,timer,room=null,after=0,connected=false,modal='',idx=0,panel=0,item=0,original=false,history=[],future=[],edits={},source=null,raf=0,photoVersion=0,queue=[],packet=null,busy=false,pulse,seq=0,modalReturn=null;
+
+function topbar(label='Workspace'){return '<header><a class="brand" href="#home"><b>EditBox</b></a><i></i><span class="crumb">'+label+'</span><button class="guide" data-guide>'+icon('book',16)+'Control guide</button></header>'}
+function cap(id){
+ const color=controls.find(c=>c[0]===id)?.[4]||'gray';
+ return '<kbd class="cap '+color+'">'+id+'</kbd>';
+}
+function hardware(live=false){
+ const keys=controls.map(([id,label],i)=>{
+  const col=i<6?i%2:2+(i-6)%2, row=Math.floor((i%6)/2);
+  const attrs='class="key face face-'+(controls[i][4]||'gray')+'" style="--col:'+col+';--row:'+row+'"';
+  return live?'<button '+attrs+' data-key="'+id+'" aria-label="'+id+' · '+label+'">'+id+'</button>':'<i '+attrs+'>'+id+'</i>';
+ }).join('');
+ return '<div class="device '+(live?'live':'replica')+'"><span class="vmark">⌃<br>⌄</span><div class="wheel" aria-label="Selection wheel"></div>'+keys+'<div class="pad" aria-label="Adjustment touch surface"></div><span class="hmark">‹ ›</span></div>';
+}
+
+function monitor(){return '<div class="monitor"><div class="mscreen"><div class="mphoto"></div><div class="mtools">'+Array(7).fill('<i></i>').join('')+'</div><div class="mfilm">'+catalog.slice(0,7).map(p=>'<img src="'+p.thumb+'" alt="">').join('')+'</div></div><div class="stand"></div></div>'}
+function home(){const cards=[['editor','Photo editor','Edit your photos on a laptop or desktop.','Open editor',monitor()],['controller','Touch controller','Pair a tablet or phone with your editor.','Pair controller',hardware()]];
+ app.innerHTML=topbar()+'<div class="home"><div class="modes">'+cards.map(([route,title,desc,cta,art],i)=>'<section class="mode"><div class="art art'+i+'" aria-hidden="true">'+art+'</div><div class="modeBody"><div class="modetitle"><h2>'+title+'</h2>'+((touch?1:0)===i?'<span class="rec"><b></b> Suggested for you</span>':'')+'</div><p>'+desc+'</p><a class="button '+((touch?1:0)===i?'primary':'secondary')+'" href="#'+route+'">'+icon(i?'link':'monitor',16)+cta+'</a></div></section>').join('')+'</div></div>';
+ bindHeader()}
+function bindHeader(){if($('[data-guide]'))$('[data-guide]').onclick=guide}
+function dialog(title,body){modalReturn=document.activeElement;modal=title;const d=document.createElement('dialog');d.innerHTML='<div class="dialoghead"><h2>'+title+'</h2><button class="icon" aria-label="Close">'+icon('close')+'</button></div>'+body;app.append(d);d.querySelector('button').onclick=()=>d.close();d.onclose=()=>{modal='';d.remove();modalReturn?.focus()};d.showModal();return d}
+function guide(){
+ dialog('Control guide','<div class="keymap">'+controls.map(([id,label])=>'<div>'+cap(id)+label+'</div>').join('')+'</div><p>The keyboard uses the same numbers and letters as the controller. Use 1 and 2 to change photos from any panel.</p><p>In Editing, roll the wheel to select a slider or a color wheel. Swipe horizontally for sliders or in any direction to grade shadows, midtones, and highlights. Double-tap the pad or double-click the editing control to reset it. In Presets, roll to highlight a look and press F to apply it. In Image, roll to browse photos or swipe to change the rating.</p>');
+}
+
+async function api(op,body={}){const r=await fetch('/pair/'+op,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok){let m;try{m=(await r.json()).error}catch{}const e=new Error(m||'Connection unavailable. Try again.');e.status=r.status;throw e}return r.json()}
+const groups=adjustments(originalGroups);
+const sliders=groups.flatMap(g=>g[1]);
+const ratings={};
+let preset=0;
+const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
+function action(id,label){
+ const c=controls.find(c=>c[0]===id);
+ return '<button class="mapped" data-act="'+id+'" aria-label="'+c[1]+' ('+id+')" title="'+c[1]+' · '+id+'">'+cap(id)+(label||c[1])+'</button>';
+}
+function head(id,title){
+ return '<button class="railTitle" data-act="'+id+'">'+cap(id)+'<strong>'+title+'</strong></button>';
+}
+function sliderGroups(){
+ return groups.map(([name,fields],index)=>{
+  const controls=fields.map(k=>{
+   const [min,max]=ranges[k]||[-100,100];
+   return '<label class="adjust"><span>'+k+'<output></output></span><input type="range" aria-label="'+k+'" data-i="'+sliders.indexOf(k)+'" min="'+min+'" max="'+max+'" value="0"></label>';
+  }).join('');
+  return '<details class="sliderGroup" '+'open'+'><summary class="groupTitle">'+name+'</summary>'+controls+'</details>';
+ }).join('');
+}
+
+function editor(){
+ app.innerHTML=topbar('Develop')+'<div class="darkroom"><div class="workspaceBar"><span>Sample collection <i>/</i> <strong id="photoName"></strong> <a id="rawOriginal" target="_blank" rel="noopener noreferrer">Original RAW ↗</a></span><button class="secondary" id="pair">'+icon('link',15)+' Pair controller</button></div><div class="panes">'+
+ '<section class="imagePane" data-pane="0"><div class="imageTitle">'+head('A','Image')+'<span id="viewTag"></span></div><div class="photoStage"><canvas aria-label="Edited photograph"></canvas></div><div class="imageFoot">'+action('D','Compare')+'<div class="rating"><span>Rating</span>'+Array.from({length:5},(_,i)=>'<button data-star="'+(i+1)+'" aria-label="Rate '+(i+1)+' stars">☆</button>').join('')+'</div><div class="rateKeys">'+action('5','−')+action('6','+')+'</div></div></section>'+
+ '<section class="rail editingPane" data-pane="1">'+head('B','Editing')+'<div class="railBody" id="controls">'+sliderGroups()+gradingPanel()+'</div><div class="railFoot resetHint"><span title="Double-click the slider or color wheel with a mouse.">Double-tap pad / double-click control to reset</span></div></section>'+
+ '<section class="rail presetsPane" data-pane="2">'+head('C','Presets')+'<div class="railBody"><div class="groupTitle">Built-in presets</div><div class="looks">'+presets.map(([name,,filter],i)=>'<button data-look="'+i+'"><img alt="" style="filter:'+filter+'"><span>'+name+'</span></button>').join('')+'</div></div><div class="railFoot">'+action('F')+'</div></section></div>'+
+ '<div class="developTools">'+action('3')+action('4')+'<span id="feedback" role="status"></span><span id="gestureHint"></span></div><div class="filmHead">'+icon('layers',15)+'<b>Filmstrip</b><span id="position"></span><a class="credits" href="/photos/credits.html" target="_blank" rel="noopener">Photo credits</a><div class="filmNav">'+action('1','‹ Previous photo')+action('2','Next photo ›')+'</div></div><div class="film">'+catalog.map((p,i)=>'<button data-photo="'+i+'" aria-label="'+esc(p.title)+'"><img loading="lazy" src="'+p.thumb+'" alt=""><small>'+num(i+1)+'</small><span class="thumbStars"></span></button>').join('')+'</div></div>';
+ bindHeader();$('#pair').onclick=pairDialog;
+ app.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>press(b.dataset.act));
+ app.querySelectorAll('[data-photo]').forEach(b=>b.onclick=()=>selectPhoto(+b.dataset.photo));
+ app.querySelectorAll('[data-star]').forEach(b=>b.onclick=()=>rate(+b.dataset.star));
+ app.querySelectorAll('[data-look]').forEach(b=>b.onclick=()=>{panel=2;preset=+b.dataset.look;command('apply',1)});
+ app.querySelectorAll('input[type=range]').forEach(el=>{
+  bindMouseReset(el,+el.dataset.i);el.onfocus=()=>{panel=1;item=+el.dataset.i;ui()};
+  el.oninput=()=>change(sliders[+el.dataset.i],+el.value,false);
+ });app.querySelectorAll('[data-grade]').forEach(el=>{bindMouseReset(el,sliders.length+Number(el.dataset.grade));bindGrade(el)});selectPhoto(idx);
+}
+function press(id){const c=controls.find(c=>c[0]===id);if(c?.[2])command(c[2],c[3])}
+
+let peer=null,direct=false;
+const streams=new Map();
+function deliverInput({packet,commands}){
+ const match=/^([0-9a-f]{16})-(\d+)$/.exec(packet||'');
+ if(!match||!Array.isArray(commands))return;
+ let stream=streams.get(match[1]);if(!stream){stream={next:1,items:new Map()};streams.set(match[1],stream)}
+ const n=Number(match[2]);if(n<stream.next)return;
+ stream.items.set(n,commands);
+ while(stream.items.has(stream.next)){
+  const list=stream.items.get(stream.next);stream.items.delete(stream.next++);
+  for(const [k,v] of list)command(k,v);
+ }
+}
+let lastHeartbeat=0;
+function makePeer(role){
+ return directLink(api,room,role,deliverInput,on=>{
+  direct=on;
+  if(page==='editor'&&$('#pair'))$('#pair').textContent=on?'Direct connection':connected?'Controller paired':'Pair controller';
+ });
+}
+
+async function pairDialog(){if(modal)return;const v=gen,d=dialog('Pair a controller','<p>Open EditBox on your tablet, choose <b>Touch controller</b>, and enter this code.</p><div class="paircode">··· ···</div><p class="pairStatus" role="status">Opening session…</p>');try{if(!room){const r=await api('open');if(v!==gen){api('close',r).catch(()=>{});return}room=r;after=0;streams.clear();peer=makePeer("editor");poll(v)}d.querySelector('.paircode').textContent=room.code.slice(0,3)+' '+room.code.slice(3);d.querySelector('.pairStatus').textContent=connected?'Controller paired':'Waiting for controller…'}catch(e){d.querySelector('.pairStatus').textContent=e.message}}
+async function poll(v){if(v!==gen||!room)return;try{const r=await api('read',{...room,after});if(v!==gen)return;connected=r.connected;$('#pair').innerHTML=icon('link',16)+(direct?' Direct connection':connected?' Controller paired':' Pair controller');if(connected&&modal==='Pair a controller')$('dialog').close();for(const ev of r.events){if(ev.packet?.startsWith('@offer:'))peer?.answer(ev.packet.slice(7),JSON.parse(ev.commands));else if(!ev.packet?.startsWith('@'))deliverInput({packet:ev.packet,commands:JSON.parse(ev.commands)});after=ev.id}}catch(e){if(v!==gen)return;if(e.status===404||e.status===403){room=null;connected=false;$('#pair').textContent='Pair controller';return}$('#pair').textContent='Reconnecting…'}timer=setTimeout(()=>poll(v),direct?450:60)}
+function values(){return edits[idx]||{}}
+function value(k){return values()[k]||0}
+function format(k,n){if(k==='Aspect ratio')return ratios[n];if(k==='Straighten')return n+'°';return (n>0?'+':'')+(k==='Exposure'?(n/10).toFixed(1)+' EV':n)}
+function ui(){
+ app.querySelectorAll('[data-pane]').forEach(p=>p.classList.toggle('focused',+p.dataset.pane===panel));
+ app.querySelectorAll('.adjust,.gradeControl').forEach((l,i)=>l.classList.toggle('on',panel===1&&i===item));
+ app.querySelectorAll('[data-look]').forEach((b,i)=>{b.classList.toggle('chosen',i===preset);b.setAttribute('aria-pressed',i===preset)});
+ $('#gestureHint').textContent=['Wheel · Browse photos    /    Surface · Rate',activeTone()?'Surface · Move in any direction':'Surface · Slide left / right','Wheel · Select preset    /    F · Apply'][panel];
+ sync();
+}
+function sync(){
+ if(page!=='editor')return;
+ $('#viewTag').textContent=original?'Original':'Edited';
+ $('#photoName').textContent=catalog[idx].title;
+ $('#position').textContent=num(idx+1)+' / '+catalog.length;
+ const rating=ratings[idx]||0;
+ for(const [key,disabled] of [['1',idx===0],['2',idx===catalog.length-1],['3',!history.length],['4',!future.length],['5',rating===0],['6',rating===5]])$('[data-act="'+key+'"]').disabled=disabled;
+ $('[data-act="D"]').setAttribute('aria-pressed',original);
+ app.querySelectorAll('[data-star]').forEach((b,i)=>{b.textContent=i<rating?'★':'☆';b.setAttribute('aria-pressed',i<rating)});
+ app.querySelectorAll('[data-grade]').forEach((el,i)=>{
+  const tone=tones[i],x=value(tone+' X'),y=value(tone+' Y');
+  el.style.setProperty('--x',(50+x/2)+'%');el.style.setProperty('--y',(50+y/2)+'%');
+  const sat=Math.min(100,Math.round(Math.hypot(x,y))),angle=(Math.round(Math.atan2(y,x)*180/Math.PI)+360)%360;
+  el.nextElementSibling.textContent=sat?angle+'° · '+sat+'%':'Neutral';
+ });
+ const thumb=$('[data-photo="'+idx+'"]');thumb.querySelector('.thumbStars').textContent='★'.repeat(rating);thumb.setAttribute('aria-label',catalog[idx].title+', '+rating+' stars');
+ app.querySelectorAll('input[type=range]').forEach((el,i)=>{const k=sliders[i],n=value(k),output=el.previousElementSibling.querySelector('output'),label=format(k,n);if(+el.value!==n)el.value=n;if(output.textContent!==label)output.textContent=label});
+}
+function activeTone(){return tones[item-sliders.length]}
+function grade(tone,x,y){
+ const [nx,ny]=gradePoint(x,y);
+ commit({...values(),[tone+' X']:nx,[tone+' Y']:ny},tone+' color grading');
+}
+function resetSelected(){
+ if(panel!==1)return;
+ const tone=activeTone();
+ if(tone)grade(tone,0,0);else change(sliders[item],0,false);
+ say('Reset '+(tone?tone+' color grading':sliders[item]));
+}
+function bindGrade(el){
+ const tone=tones[+el.dataset.grade];
+ const select=()=>{panel=1;item=sliders.length+Number(el.dataset.grade);ui()};
+ const move=e=>{
+  const box=el.getBoundingClientRect();
+  grade(tone,200*(e.clientX-box.left)/box.width-100,200*(e.clientY-box.top)/box.height-100);
+ };
+ el.onfocus=select;
+ el.onpointerdown=e=>{if(e.button!==0)return;select();el.setPointerCapture(e.pointerId);move(e)};
+ el.onpointermove=e=>{if(el.hasPointerCapture(e.pointerId))move(e)};
+ el.onkeydown=e=>{
+  const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+  if(!delta)return;e.preventDefault();e.stopPropagation();select();
+  grade(tone,value(tone+' X')+delta[0],value(tone+' Y')+delta[1]);
+ };
+}
+function bindMouseReset(el,index){
+ // Native ranges change on the first click of a double-click. Undo should
+ // recover the value from before that click, including on a grading wheel.
+ let first=null,down=null;
+ el.addEventListener('pointerdown',()=>{down={idx,old:{...values()},length:history.length}},true);
+ el.addEventListener('mousedown',e=>{
+  if(e.button===0&&e.detail===1)first=down;
+ },true);
+ el.ondblclick=e=>{
+  e.preventDefault();panel=1;item=index;
+  if(first&&first.idx===idx){
+   const tone=activeTone(),keys=tone?[tone+' X',tone+' Y']:[sliders[item]];
+   const label=tone?tone+' color grading':sliders[item];
+   if(history.slice(first.length).every(v=>v.idx===idx&&v.label===label)){
+    history.length=first.length;
+    const restored={...values()};keys.forEach(k=>restored[k]=first.old[k]||0);edits[idx]=restored;
+   }
+  }
+  first=null;resetSelected();ui();paint();
+ };
+}
+
+function rate(n){ratings[idx]=clamp(n,0,5);sync();say(ratings[idx]+' / 5 stars')}
+function say(s){$('#feedback').textContent=s}
+function commit(next,label){
+ const old={...values()};if([...sliders,...gradeKeys].every(k=>(old[k]||0)===(next[k]||0)))return;
+ history.push({idx,old,next,label});future=[];edits[idx]=next;original=false;paint();sync();
+}
+function change(k,n,notify=true){
+ const [min,max]=ranges[k]||[-100,100];n=clamp(n,min,max);commit({...values(),[k]:n},k);if(notify)say(k+' '+format(k,n));
+}
+function command(k,n){
+ if(page!=='editor')return;
+ if(k==='panel'){panel=clamp(n,0,2);ui();return}
+ if(k==='photo'||k==='wheel'&&panel===0){const target=clamp(idx+n,0,catalog.length-1);if(target!==idx)selectPhoto(target);return}
+ if(k==='rate'||k==='slide'&&panel===0){rate((ratings[idx]||0)+n);return}
+ if(k==='vertical'){const t=activeTone();if(panel===1&&t)grade(t,value(t+' X'),value(t+' Y')+n);return}
+ if(k==='wheel'||k==='slide'){
+  if(panel===2){preset=clamp(preset+n,0,presets.length-1);ui();$('[data-look="'+preset+'"]').scrollIntoView({block:'nearest'});return}
+  if(k==='wheel'){item=clamp(item+n,0,sliders.length+tones.length-1);ui();const selected=app.querySelector('.adjust.on,.gradeControl.on');const group=selected.closest('details');if(group)group.open=true;selected.scrollIntoView({block:'nearest'})}
+  else if(activeTone()){const t=activeTone();grade(t,value(t+' X')+n,value(t+' Y'))}else change(sliders[item],value(sliders[item])+n);
+  return;
+ }
+ if(k==='apply'){const [name,settings]=presets[preset];commit({...settings},name);ui();say('Applied '+name);return}
+ if(k==='before'){original=!original;sync();paint();say(original?'Viewing original':'Viewing edits');return}
+ if(k==='reset'){resetSelected();return}
+ if(k!=='undo'&&k!=='redo')return;
+ const stack=k==='undo'?history:future;if(!stack.length)return;
+ const a=stack.pop();(k==='undo'?future:history).push(a);edits[a.idx]=k==='undo'?a.old:a.next;original=false;
+ if(a.idx!==idx)selectPhoto(a.idx);else{sync();paint()}say((k==='undo'?'Undid ':'Redid ')+a.label);
+}
+
+let developer=null,renderBusy=false,paintWanted=false,inputFrame=null,photoAbort=null;
+function drawFrame(frame){
+ const canvas=$('canvas');
+ if(canvas.width!==frame.width||canvas.height!==frame.height){canvas.width=frame.width;canvas.height=frame.height}
+ canvas.getContext('2d').putImageData(new ImageData(frame.pixels,frame.width,frame.height),0,0);
+ canvas.dataset.rendered=String(performance.timeOrigin+performance.now());
+}
+function paint(){
+ paintWanted=true;
+ if(!source||renderBusy||page!=='editor')return;
+ if(!developer){
+  developer=new Worker('/develop-worker.js',{type:'module'});
+  developer.onmessage=({data})=>{
+   renderBusy=false;
+   if(page==='editor'&&data.version===photoVersion){if(data.error)say('Image rendering failed. Select the photo to retry.');else drawFrame(data)}
+   if(paintWanted)paint();
+  };
+  developer.onerror=()=>{developer.terminate();developer=null;renderBusy=false;source=null;if(page==='editor')say('Image rendering failed. Select the photo to retry.')};
+ }
+ const data={settings:original?{}:{...values()},version:photoVersion};
+ const transfer=[];
+ if(inputFrame){Object.assign(data,inputFrame);transfer.push(inputFrame.rgb);inputFrame=null}
+ renderBusy=true;paintWanted=false;developer.postMessage(data,transfer);
+}
+async function openPixels(photo,version,signal){
+ const response=await fetch(photo.linear,{signal});
+ if(!response.ok)throw Error('RAW working image unavailable');
+ const bytes=pixels(await response.arrayBuffer(),photo.width,photo.height);
+ if(bytes.byteLength!==photo.width*photo.height*6)throw Error('Unexpected RAW working image size');
+ if(page!=='editor'||version!==photoVersion)return;
+ inputFrame={width:photo.width,height:photo.height,rgb:bytes};source=true;paint();
+}
+function selectPhoto(i){
+ idx=i;original=false;const version=++photoVersion;source=null;inputFrame=null;
+ photoAbort?.abort();photoAbort=new AbortController();
+ const photo=catalog[i],canvas=$('canvas');canvas.width=1;canvas.height=1;
+ app.querySelectorAll('[data-look] img').forEach(img=>img.src=photo.thumb);
+ $('#feedback').textContent='';app.querySelectorAll('[data-photo]').forEach((b,j)=>b.classList.toggle('on',j===i));
+ const b=$('[data-photo="'+i+'"]'),strip=$('.film');
+ if(b.offsetLeft<strip.scrollLeft||b.offsetLeft+b.offsetWidth>strip.scrollLeft+strip.clientWidth)strip.scrollLeft=b.offsetLeft-strip.clientWidth/2;
+ const link=$('#rawOriginal');link.href=photo.raw;link.title=photo.camera||'Original camera file';
+ ui();
+ openPixels(photo,version,photoAbort.signal).catch(e=>{if(page==='editor'&&version===photoVersion&&e.name!=='AbortError')say('RAW image could not load. Select the thumbnail to retry.')});
+}
+
+function pairing(message=''){app.innerHTML=topbar('Touch controller')+'<div class="pairPage"><section><div class="pairArt" aria-hidden="true">'+hardware()+'</div><small class="eyebrow">TOUCH CONTROLLER</small><h1>Pair with your editor.</h1><p>On the laptop, open the photo editor and select <b>Pair controller</b>. Enter its six-digit code here.</p><form><label for="code">Editor code</label><input id="code" type="text" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required><label class="tickOption"><input id="tickSound" type="checkbox"> Audible wheel ticks</label><button class="button primary">'+icon('link',16)+'Pair controller</button></form><p class="error" role="status">'+esc(message)+'</p><a href="#home">Back to workspace</a></section></div>';bindHeader();$('#tickSound').checked=localStorage.getItem('wheelSound')===null?!navigator.vibrate:localStorage.getItem('wheelSound')==='on';const form=$('form');form.onsubmit=async e=>{e.preventDefault();const sound=$('#tickSound').checked;localStorage.setItem('wheelSound',sound?'on':'off');prepareTicks(sound);const code=$('#code').value,v=gen;form.querySelector('button').disabled=true;$('.error').textContent='Connecting…';document.documentElement.requestFullscreen?.().catch(()=>{});try{const r=await api('join',{code});if(v!==gen)return;room={code,...r};seq=0;consoleView();peer=makePeer("controller");peer.start();pump(v)}catch(e){if(v!==gen)return;$('.error').textContent=e.message;form.querySelector('button').disabled=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}}}
+function vibrate(ms=8){navigator.vibrate?.(ms)}
+function consoleView(){app.innerHTML='<div class="console">'+hardware(true)+'</div>';document.body.classList.add('paired');queue=[];packet=null;busy=false;app.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>{const k=b.dataset.key;vibrate();const c=controls.find(c=>c[0]===k);if(c?.[2])send(c[2],c[3])});
+ bindSurface($('.wheel'),'wheel');bindSurface($('.pad'),'slide');
+}
+function bindSurface(el,kind){
+ let finger=null,start,last,previousTap=null,moved=false,roll=0,rx=0,ry=0;
+ function point(e){
+  const rotated=matchMedia('(orientation:portrait)').matches;
+  return {x:rotated?e.clientY:e.clientX,y:rotated?-e.clientX:e.clientY,t:e.timeStamp};
+ }
+ el.onpointerdown=e=>{
+  if(finger!==null||e.button!==0)return;
+  finger=e.pointerId;el.setPointerCapture(finger);start=last=point(e);
+  moved=false;rx=ry=0;el.classList.add('pressed');if(kind!=='wheel')vibrate(4);
+ };
+ el.onpointermove=e=>{
+  if(e.pointerId!==finger)return;
+  const p=point(e);
+  if(!moved&&Math.hypot(p.x-start.x,p.y-start.y)<6)return;
+  moved=true;previousTap=null;
+  const dx=p.x-last.x,dy=p.y-last.y,dt=Math.max(1,p.t-last.t);last=p;
+  if(kind==='wheel'){
+   roll+=dy;el.style.setProperty('--roll',(roll%18)+'px');ry+=dy/25;
+  }else{
+   const gain=e.pressure>0&&e.pressure!==.5?.06+.36*e.pressure:.07+.16*Math.min(1,Math.hypot(dx,dy)/dt);
+   rx+=dx*gain;ry+=dy*gain;
+  }
+  const nx=Math.trunc(rx),ny=Math.trunc(ry);rx-=nx;ry-=ny;
+  if(nx)send('slide',nx);
+  if(ny)send(kind==='wheel'?'wheel':'vertical',ny);
+  if(kind==='wheel')detents(ny,el);else if(nx||ny)vibrate(4);
+ };
+ el.onpointerup=e=>{
+  if(e.pointerId!==finger)return;
+  const p=point(e);
+  if(kind==='slide'&&!moved&&p.t-start.t<300&&Math.hypot(p.x-start.x,p.y-start.y)<8){
+   if(previousTap&&p.t-previousTap.t<350&&Math.hypot(p.x-previousTap.x,p.y-previousTap.y)<24){
+    send('reset',1);previousTap=null;vibrate();
+   }else previousTap=p;
+  }else previousTap=null;
+ };
+ el.onpointercancel=()=>{previousTap=null};
+ el.onlostpointercapture=()=>{finger=null;el.classList.remove('pressed')};
+ el.onwheel=e=>{e.preventDefault();if(kind==='wheel'){const n=Math.sign(e.deltaY);send('wheel',n);detents(n,el)}else{send('slide',Math.sign(e.deltaX));send('vertical',Math.sign(e.deltaY))}};
+}
+
+function send(k,n){if(!n&&k!=='panel')return;const tail=queue.at(-1);if(tail&&['wheel','slide','vertical'].includes(k)&&tail[0]===k&&Math.sign(tail[1])===Math.sign(n)&&Math.abs(tail[1]+n)<1000)tail[1]+=n;else queue.push([k,n]);if(!busy){clearTimeout(timer);pump(gen)}}
+async function pump(v){if(v!==gen||!room||busy)return;busy=true;if(!packet)packet=queue.length?{commands:queue.splice(0,80),packet:room.key.slice(0,16)+"-"+String(++seq)}:{commands:[],packet:"heartbeat"};let delay=3000;try{const fast=packet.commands.length&&await peer?.deliver(packet);if(!fast){await api('send',{...room,...packet});lastHeartbeat=Date.now()}else if(Date.now()-lastHeartbeat>3000){lastHeartbeat=Date.now();api('send',{...room,commands:[],packet:'heartbeat'}).catch(()=>{})}if(v!==gen)return;packet=null;delay=queue.length?0:3000}catch(e){if(v!==gen)return;if([403,404].includes(e.status)){room=null;document.body.classList.remove('paired');pairing(e.message);return}delay=480}finally{if(v===gen)busy=false}timer=setTimeout(()=>pump(v),delay)}
+async function route(){photoAbort?.abort();photoVersion++;source=null;inputFrame=null;developer?.terminate();developer=null;renderBusy=false;stopTicks();peer?.close();peer=null;direct=false;const next=location.hash.slice(1)||'home';if(page==='editor'&&room)api('close',room).catch(()=>{});if(page==='controller'&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});clearTimeout(timer);room=null;connected=false;busy=false;modal='';gen++;page=next;document.body.classList.remove('paired');window.scrollTo(0,0);if(next==='controller')pairing();else if(next==='editor')editor();else home()}
+document.addEventListener('keydown',e=>{
+ if(page!=='editor'||modal||e.altKey)return;
+ const k=e.key.toUpperCase();
+ if(e.ctrlKey||e.metaKey){if(!['Z','Y'].includes(k))return;e.preventDefault();press(k==='Y'||e.shiftKey?'4':'3');return}
+ if(controls.some(c=>c[0]===k)){e.preventDefault();press(k);return}
+ const arrows={ARROWUP:['wheel',-1],ARROWDOWN:['wheel',1],ARROWLEFT:['slide',-1],ARROWRIGHT:['slide',1]};
+ if(arrows[k]){e.preventDefault();command(...arrows[k])}
+});
+try{catalog=await (await fetch('/photos/catalog.json')).json();await route();addEventListener('hashchange',route)}catch{app.textContent='The sample collection could not load. Reload the page to try again.'}
+
+
