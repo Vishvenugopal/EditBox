@@ -318,6 +318,6 @@ document.addEventListener('keydown',e=>{
  const arrows={ARROWUP:['wheel',-1],ARROWDOWN:['wheel',1],ARROWLEFT:['slide',-1],ARROWRIGHT:['slide',1]};
  if(arrows[k]){e.preventDefault();command(...arrows[k])}
 });
-try{catalog=await (await fetch('/photos/catalog.json')).json();await route();addEventListener('hashchange',route)}catch{app.textContent='The sample collection could not load. Reload the page to try again.'}
+try{catalog=await (await fetch('/photos/raw-catalog.json',{cache:'no-cache'})).json();await route();addEventListener('hashchange',route)}catch{app.textContent='The sample collection could not load. Reload the page to try again.'}
 
 
