@@ -2,10 +2,10 @@ export const controls = [
   ...Array.from({length:6},(_,i)=>[String(i), i+' stars','stars',i]),
   ['▲','Previous category / apply / page up','context',-1],
   ['▼','Next category / page down','context',1],
-  ['+','New preset','newPreset',1], ['●','Copy settings','copy',1], ['■','Paste settings','paste',1],
+  ['+','Unassigned',null,0], ['●','Copy settings','copy',1], ['■','Paste settings','paste',1],
   ['A','Previous photo','photo',-1,'blue'], ['B','Next photo','photo',1,'green'],
   ['C','Compare original','before',1,'yellow'], ['D','Undo','undo',1,'orange'], ['E','Redo','redo',1,'red'],
-  ['‹','Previous panel','navigate',-1], ['›','Next panel','navigate',1]
+  ['‹','Left tab','navigate',-1], ['›','Right tab','navigate',1]
 ];
 export const groups = [
   ['Light',['Exposure','Contrast','Highlights','Shadows']],

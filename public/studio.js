@@ -5,37 +5,89 @@ import {directLink} from './direct.js';
 import {tones,gradeKeys,gradePoint,gradeLookup,gradingPanel} from './grading.js';
 import {controls,groups as originalGroups,presets} from './controls.js';
 const app=document.querySelector('#app');
-const paths={aperture:'M12 2 20.66 7v10L12 22l-8.66-5V7Zm-8 6 9 0m6-2-5 8m6 3-5-8m-3 12-4-8m-5 3 9 0m-3-3 4-7',book:'M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1Zm9 1v14',monitor:'M2 4h20v13H2zM8 21h8m-4-4v4',pad:'M2 6h20v12H2zM6 9v6m4-5h1m-1 4h1m3-4h5',layers:'m3 8 9-5 9 5-9 5Zm0 4 9 5 9-5m-18 4 9 5 9-5',close:'m6 6 12 12m0-12L6 18',sun:'M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2m12-12 2-2M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0',link:'m9 15 6-6m-5-2 3-3a5 5 0 0 1 7 7l-3 3m-3 3-3 3a5 5 0 0 1-7-7l3-3',frame:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',image:'M3 4h18v16H3zM4 17l5-6 4 4 3-3 5 6',back:'m14 5-7 7 7 7',check:'m4 12 5 5L20 6',undo:'M8 4 3 9l5 5M3 9h11a6 6 0 0 1 0 12',redo:'m16 4 5 5-5 5m5-5H10a6 6 0 0 0 0 12'};
+const paths={aperture:'M12 2 20.66 7v10L12 22l-8.66-5V7Zm-8 6 9 0m6-2-5 8m6 3-5-8m-3 12-4-8m-5 3 9 0m-3-3 4-7',book:'M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1Zm9 1v14',monitor:'M2 4h20v13H2zM8 21h8m-4-4v4',pad:'M2 6h20v12H2zM6 9v6m4-5h1m-1 4h1m3-4h5',layers:'m3 8 9-5 9 5-9 5Zm0 4 9 5 9-5m-18 4 9 5 9-5',close:'m6 6 12 12m0-12L6 18',sun:'M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2m12-12 2-2M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0',link:'m9 15 6-6m-5-2 3-3a5 5 0 0 1 7 7l-3 3m-3 3-3 3a5 5 0 0 1-7-7l3-3',reset:'M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5',frame:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',image:'M3 4h18v16H3zM4 17l5-6 4 4 3-3 5 6',back:'m14 5-7 7 7 7',check:'m4 12 5 5L20 6',undo:'M8 4 3 9l5 5M3 9h11a6 6 0 0 1 0 12',redo:'m16 4 5 5-5 5m5-5H10a6 6 0 0 0 0 12'};
 function icon(n,size=20){return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[n]+'"/></svg>'}
 const $=s=>app.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=n=>String(n).padStart(2,'0');
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent);
-let catalog=[],page='',gen=0,timer,room=null,after=0,connected=false,modal='',idx=0,panel=0,item=0,original=false,history=[],future=[],edits={},source=null,raf=0,photoVersion=0,queue=[],packet=null,busy=false,pulse,seq=0,modalReturn=null;
+let catalog=[],page='',gen=0,timer,room=null,after=0,connected=false,modal='',idx=0,panel=0,item=0,original=false,history=[],future=[],edits={},source=null,raf=0,photoVersion=0,queue=[],packet=null,busy=false,pulse,seq=0,modalReturn=null,toastTimer=0;
+let wheelSwipeMode=localStorage.getItem('panelNavMode')==='swipe';
 
-function topbar(label='Workspace'){return '<header><a class="brand" href="#home"><b>EditBox</b></a><i></i><span class="crumb">'+label+'</span><button class="guide" data-guide>'+icon('book',16)+'Control guide</button></header>'}
+function topbar(label=''){return '<header><a class="brand" href="#home"><b>EditBox</b></a>'+(label?'<i></i><span class="crumb">'+label+'</span>':'')+'<button class="secondary guide" data-guide>'+icon('book',15)+'<span>Control guide</span></button></header>'}
+function starCap(id){
+ return '<kbd class="cap starCap" aria-label="'+id+' stars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l2.9 6.1 6.7.9-4.9 4.7 1.2 6.6L12 17.3 6.1 20.5l1.2-6.6-4.9-4.7 6.7-.9z"/></svg><span>'+id+'</span></kbd>';
+}
 function cap(id){
+ if(/^[0-5]$/.test(id))return starCap(id);
  const color=controls.find(c=>c[0]===id)?.[4]||'gray';
  return '<kbd class="cap '+color+'">'+id+'</kbd>';
 }
 function hardware(live=false){
  const tag=live?'button':'i';
- const keys=controls.map(([id,label,,,color],i)=>{
+ const keys=controls.map(([id,label,act,,color],i)=>{
   const type=i<6?'starKey':i<16?'face':'rocker';
-  const element=type==='rocker'?'span':tag;
+  const element=type==='rocker'?(wheelSwipeMode?'span':tag):tag;
   const position='--row:'+(i<6?i:(i-6)%5)+';--col:'+(i>=11?1:0)+';--side:'+(i===17?1:0);
+  if(type==='face'&&!act){
+   return '<'+element+' class="key face face-gray unassigned" style="'+position+'" aria-label="Unassigned" title="Unassigned">'+id+'</'+element+'>';
+  }
   return '<'+element+' class="key '+type+' face-'+(color||'gray')+'" style="'+position+'" data-key="'+id+'" aria-label="'+label+'" title="'+label+'">'+id+'</'+element+'>';
  }).join('');
- return '<div class="device '+(live?'live':'replica')+'"><div class="wheel" aria-label="Selection wheel"></div>'+keys+'<div class="pad" aria-label="Adjustment surface"></div></div>';
+ return '<div class="device '+(live?'live':'replica')+(wheelSwipeMode?' swipe-mode':'')+'"><div class="wheel" aria-label="Selection wheel"></div>'+keys+'<div class="pad" aria-label="Adjustment surface"></div></div>';
 }
 
 function monitor(){return '<div class="monitor"><div class="mscreen"><div class="mphoto"></div><div class="mtools">'+Array(7).fill('<i></i>').join('')+'</div><div class="mfilm">'+catalog.slice(0,7).map(p=>'<img src="'+p.thumb+'" alt="">').join('')+'</div></div><div class="stand"></div></div>'}
-function home(){const cards=[['editor','Photo editor','Edit your photos on a laptop or desktop.','Open editor',monitor()],['controller','Touch controller','Pair a tablet or phone with your editor.','Pair controller',hardware()],['combined','Combined','Edit on an iPad in portrait with the controller below your photo.','Open combined',monitor()+hardware()]];
- app.innerHTML=topbar()+'<div class="home"><div class="modes">'+cards.map(([route,title,desc,cta,art],i)=>'<section class="mode"><div class="art art'+i+'" aria-hidden="true">'+art+'</div><div class="modeBody"><div class="modetitle"><h2>'+title+'</h2>'+((touch?(Math.min(screen.width,screen.height)>=700?2:1):0)===i?'<span class="rec"><b></b> Suggested for you</span>':'')+'</div><p>'+desc+'</p><a class="button '+((touch?(Math.min(screen.width,screen.height)>=700?2:1):0)===i?'primary':'secondary')+'" href="#'+route+'">'+icon(i?'link':'monitor',16)+cta+'</a></div></section>').join('')+'</div></div>';
+function ipadCombined(){
+ return '<div class="ipad"><div class="ipadScreen"><div class="ipadBar"><span>EditBox</span><i></i><i></i></div><div class="ipadPanes"><div class="ipadPhoto"></div><div class="ipadEdit">'+Array(6).fill('<i></i>').join('')+'</div><div class="ipadPresets">'+Array(5).fill('<i></i>').join('')+'</div><div class="ipadFilm">'+catalog.slice(0,5).map(p=>'<img src="'+p.thumb+'" alt="">').join('')+'</div></div><div class="ipadDock">'+hardware()+'</div></div></div>';
+}
+function home(){const cards=[['editor','Photo editor','Edit your photos on a laptop or desktop.','Open editor',monitor()],['controller','Touch controller','Pair a tablet or phone with your editor.','Pair controller',hardware()],['combined','Combined','Edit on an iPad in portrait with the controller below your photo.','Open combined',ipadCombined()]];
+ app.innerHTML=topbar()+'<div class="home"><div class="modes">'+cards.map(([route,title,desc,cta,art],i)=>'<section class="mode"><div class="art art'+i+'" aria-hidden="true">'+art+'</div><div class="modeBody"><div class="modetitle"><h2>'+title+'</h2>'+((touch?(Math.min(screen.width,screen.height)>=700?2:1):0)===i?'<span class="rec">Suggested for your device</span>':'')+'</div><p>'+desc+'</p><a class="button '+((touch?(Math.min(screen.width,screen.height)>=700?2:1):0)===i?'primary':'secondary')+'" href="#'+route+'">'+icon(i?'link':'monitor',16)+cta+'</a></div></section>').join('')+'</div></div>';
  bindHeader()}
 function bindHeader(){if($('[data-guide]'))$('[data-guide]').onclick=guide}
 function dialog(title,body){modalReturn=document.activeElement;modal=title;const d=document.createElement('dialog');d.innerHTML='<div class="dialoghead"><h2>'+title+'</h2><button class="icon" aria-label="Close">'+icon('close')+'</button></div>'+body;app.append(d);d.querySelector('button').onclick=()=>d.close();d.onclose=()=>{modal='';d.remove();modalReturn?.focus()};d.showModal();return d}
+function guideBody(){
+ const row=(id,label)=>'<div>'+cap(id)+'<span>'+label+'</span></div>';
+ const navRows=wheelSwipeMode
+  ?'<div><span class="wheelIcon guideWheel" aria-hidden="true">‹<i></i>›</span><span>Left / Right tab (wheel swipe)</span></div>'
+  :row('‹','Left tab')+row('›','Right tab');
+ const tip=wheelSwipeMode
+  ?'Swipe the wheel sideways (or ← →) to switch tabs; roll to browse. Hold the pad to preview, drag to adjust, or double-click a control to reset.'
+  :'Use ‹ › below the wheel (or ← →) to switch tabs; roll to browse. Hold the pad to preview, drag to adjust, or double-click a control to reset.';
+ return '<div class="guideSections">'+
+  '<section class="guideSection"><h3>Navigation</h3><div class="keymap">'+navRows+row('A','Previous photo')+row('B','Next photo')+'</div></section>'+
+  '<section class="guideSection"><h3>Context &amp; Presets</h3><div class="keymap">'+row('▲','Category up / Apply preset')+row('▼','Category down / Page down')+'</div></section>'+
+  '<section class="guideSection"><h3>Editing &amp; History</h3><div class="keymap">'+row('●','Copy settings')+row('■','Paste settings')+row('C','Compare original')+row('D','Undo')+row('E','Redo')+'</div></section>'+
+  '<section class="guideSection"><h3>Ratings</h3><div class="starRow">'+Array.from({length:6},(_,i)=>'<span class="starEntry">'+cap(String(i))+'<small>'+(i?i+'★':'Clear')+'</small></span>').join('')+'</div></section>'+
+  '</div><p class="guideTip">'+tip+'</p>'+
+  '<label class="guideToggle"><input type="checkbox" id="swipeModeToggle"'+(wheelSwipeMode?' checked':'')+'><span>Use wheel swipe instead of ‹ › tab buttons</span></label>';
+}
+function applyPanelNavMode(){
+ localStorage.setItem('panelNavMode',wheelSwipeMode?'swipe':'buttons');
+ if(page==='controller'&&$('.console')){$('.console').innerHTML=hardware(true);bindDevice()}
+ if(page==='controller'&&$('.pairArt'))$('.pairArt').innerHTML=hardware();
+ if(page==='home'){
+  const arts=app.querySelectorAll('.art');
+  if(arts[1])arts[1].innerHTML=hardware();
+  if(arts[2])arts[2].innerHTML=ipadCombined();
+ }
+ if(page==='editor'){
+  if($('.dock')){$('.dock').innerHTML=hardware(true);bindDevice()}
+  ui();
+ }
+}
 function guide(){
- dialog('Control guide','<div class="keymap">'+controls.map(([id,label])=>'<div>'+cap(id)+label+'</div>').join('')+'</div><p>Swipe the wheel horizontally or use the keyboard left and right arrows to switch panels. Roll to browse. In Editing, hold the pad to preview an exact setting and release to apply. Drag for relative adjustments. Double-click a software control to reset it.</p>');
+ const d=dialog('Control guide','<div id="guideContent">'+guideBody()+'</div>');
+ const wire=()=>{
+  const toggle=d.querySelector('#swipeModeToggle');
+  if(toggle)toggle.onchange=()=>{
+   wheelSwipeMode=toggle.checked;
+   applyPanelNavMode();
+   d.querySelector('#guideContent').innerHTML=guideBody();
+   wire();
+   d.querySelector('#swipeModeToggle')?.focus();
+  };
+ };
+ wire();
 }
 
 async function api(op,body={}){const r=await fetch('/pair/'+op,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok){let m;try{m=(await r.json()).error}catch{}const e=new Error(m||'Connection unavailable. Try again.');e.status=r.status;throw e}return r.json()}
@@ -47,11 +99,16 @@ let preset=0;
 const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
 function action(id,label){
  const c=controls.find(c=>c[0]===id);
- return '<button class="mapped" data-act="'+id+'" aria-label="'+c[1]+' ('+id+')" title="'+c[1]+' · '+id+'">'+cap(id)+(label||c[1])+'</button>';
+ const text=label||c[1];
+ return '<button class="mapped" data-act="'+id+'" aria-label="'+text+' ('+id+')" title="'+text+' · '+id+'">'+cap(id)+'<span>'+text+'</span></button>';
 }
-const wheelIcon='<span class="wheelIcon" aria-hidden="true">‹<i></i>›</span>';
+function tabNavGlyph(){
+ return wheelSwipeMode
+  ?'<span class="wheelIcon" aria-hidden="true">‹<i></i>›</span>'
+  :'<span class="tabArrowIcons" aria-hidden="true">'+cap('‹')+cap('›')+'</span>';
+}
 function head(id,title){
- return '<button class="railTitle" data-focus="'+id+'"><strong>'+title+'</strong>'+wheelIcon+'</button>';
+ return '<button class="railTitle" data-focus="'+id+'"><strong>'+title+'</strong><span class="tabNavSlot">'+tabNavGlyph()+'</span></button>';
 }
 function trackColors(name){
  const hues={Red:0,Orange:30,Yellow:60,Green:120,Aqua:180,Blue:240,Purple:275,Magenta:315};
@@ -77,19 +134,44 @@ function sliderGroups(){
  }).join('');
 }
 
+function setPairButton(text){
+ const el=$('#pair');
+ if(!el)return;
+ el.innerHTML=icon('link',15)+'<span>'+text+'</span>';
+ el.classList.toggle('is-paired',Boolean(connected||direct));
+}
+function resetWebsite(){
+ idx=0;panel=0;item=0;original=false;history=[];future=[];edits={};preset=0;clipboard=null;
+ for(const k of Object.keys(ratings))delete ratings[k];
+ clearGhost();
+ app.querySelectorAll('[data-photo]').forEach((b,i)=>{
+  b.querySelector('.thumbStars').textContent='';
+  b.setAttribute('aria-label',catalog[i]?.title||'');
+ });
+ app.querySelectorAll('.sliderGroup').forEach(d=>d.open=true);
+ app.querySelectorAll('.railBody,.film').forEach(el=>el.scrollTop=0);
+ selectPhoto(0);
+ say('Reset website');
+ toast('Workspace reset to start');
+}
 function editor(combined=false){
- app.innerHTML='<div class="darkroom"><div class="workspaceBar"><a class="brand" href="#home"><b>EditBox</b></a><span>Sample collection <i>/</i> <strong id="photoName"></strong></span><a class="credits" href="/photos/credits.html" target="_blank" rel="noopener">Credits</a><button class="guide" data-guide>Control guide</button><button class="secondary" id="pair">'+icon('link',15)+' Pair controller</button></div><div class="panes">'+
- '<section class="imagePane" data-pane="0"><div class="imageTitle">'+head('A','Image')+'<span id="viewTag"></span><div class="rating"><span>Rating</span>'+Array.from({length:5},(_,i)=>'<button data-star="'+(i+1)+'" aria-label="Rate '+(i+1)+' stars">☆</button>').join('')+'</div></div><div class="photoStage"><canvas aria-label="Edited photograph"></canvas></div></section>'+
+ app.innerHTML='<div class="darkroom"><div class="workspaceBar"><a class="brand" href="#home"><b>EditBox</b></a><span>Sample collection <i>/</i> <strong id="photoName"></strong></span><a class="credits" href="/photos/credits.html" target="_blank" rel="noopener">Credits</a><button class="secondary guide" data-guide>'+icon('book',15)+'<span>Control guide</span></button><button class="secondary" id="resetSite">'+icon('reset',15)+'<span>Reset website</span></button><button class="secondary" id="pair">'+icon('link',15)+'<span>Pair controller</span></button></div><div class="panes">'+
+ '<section class="imagePane" data-pane="0"><div class="imageTitle">'+head('A','Image')+'<span id="viewTag"></span><div class="rating"><span>Rating</span>'+Array.from({length:5},(_,i)=>'<button data-star="'+(i+1)+'" aria-label="Rate '+(i+1)+' stars">☆</button>').join('')+'</div></div><div class="photoStage"><canvas aria-label="Edited photograph"></canvas><div id="toast" class="toast" aria-live="polite"></div></div></section>'+
  '<section class="rail editingPane" data-pane="1">'+head('B','Editing')+'<div class="railBody" id="controls">'+sliderGroups()+'</div></section>'+
- '<section class="rail presetsPane" data-pane="2">'+head('C','Presets')+'<div class="railBody"><div class="presetGroup"><div class="groupTitle">Built-in presets</div><div class="looks">'+presets.map(([name,,filter],i)=>'<button data-look="'+i+'"><img alt="" style="filter:'+filter+'"><span>'+name+'</span></button>').join('')+'</div></div></div><div class="railFoot">'+action('▲','Apply preset')+'</div></section>'+
+ '<section class="rail presetsPane" data-pane="2">'+head('C','Presets')+'<div class="railBody"><div class="presetGroup"><div class="groupTitle">Built-in presets</div><div class="looks">'+presets.map(([name,,filter],i)=>'<button data-look="'+i+'"><span class="lookThumb"><img alt="" style="filter:'+filter+'"></span><span>'+name+'</span></button>').join('')+'</div></div></div></section>'+
  '<section class="rail filmPane" data-pane="3">'+head('film','Filmstrip')+'<div class="film">'+catalog.map((p,i)=>'<button data-photo="'+i+'" aria-label="'+esc(p.title)+'"><img loading="lazy" src="'+p.thumb+'" alt=""><small>'+num(i+1)+'</small><span class="thumbStars"></span></button>').join('')+'</div></section></div>'+
- '<div class="developTools"><span id="gestureHint"></span><span id="feedback" role="status"></span><div class="staticKeys">'+['A','B','C','D','E'].map(id=>action(id)).join('')+'</div></div>'+(combined?'<div class="dock">'+hardware(true)+'</div>':'')+'</div>';
+ '<div class="developTools"><div class="toolGroup contextGroup" id="contextKeys" aria-label="Tab actions"></div><span id="feedback" role="status"></span><i class="groupSep" aria-hidden="true"></i><div id="navHint" class="toolGroup navGroup" aria-label="Tab navigation"></div><i class="groupSep" aria-hidden="true"></i><div id="clipboardKeys" class="toolGroup clipGroup" aria-label="Clipboard actions">'+action('●','Copy')+action('■','Paste')+'</div><i class="groupSep" aria-hidden="true"></i><div class="toolGroup staticKeys" aria-label="Global actions">'+action('A')+action('B')+'<i class="itemSep" aria-hidden="true"></i>'+action('C')+'<i class="itemSep" aria-hidden="true"></i>'+action('D')+action('E')+'</div></div>'+(combined?'<div class="dock">'+hardware(true)+'</div>':'')+'</div>';
  if(combined)bindDevice();
  app.querySelectorAll('[data-focus]').forEach(b=>b.onclick=()=>command('panel',+b.closest('[data-pane]').dataset.pane));
- bindHeader();$('#pair').onclick=pairDialog;
- app.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>b.dataset.act==='▲'?command('apply',1):press(b.dataset.act));
+ bindHeader();$('#pair').onclick=pairDialog;$('#resetSite').onclick=resetWebsite;
+ $('.darkroom').addEventListener('click',e=>{
+  const applyBtn=e.target.closest('[data-apply]');
+  if(applyBtn){command('apply',1);return}
+  const actBtn=e.target.closest('[data-act]');
+  if(actBtn&&!actBtn.disabled)press(actBtn.dataset.act);
+ });
  app.querySelectorAll('[data-photo]').forEach(b=>b.onclick=()=>{panel=3;selectPhoto(+b.dataset.photo)});
- app.querySelectorAll('[data-star]').forEach(b=>b.onclick=()=>rate(+b.dataset.star));
+ app.querySelectorAll('[data-star]').forEach(b=>b.onclick=()=>{const n=+b.dataset.star;rate((ratings[idx]||0)===n?0:n)});
  app.querySelectorAll('[data-look]').forEach(b=>b.onclick=()=>{panel=2;preset=+b.dataset.look;command('apply',1)});
  app.querySelectorAll('input[type=range]').forEach(el=>{
   bindMouseReset(el,+el.dataset.i);el.onfocus=()=>{panel=1;item=+el.dataset.i;ui()};
@@ -115,28 +197,60 @@ let lastHeartbeat=0;
 function makePeer(role){
  return directLink(api,room,role,deliverInput,on=>{
   direct=on;
-  if(page==='editor'&&$('#pair'))$('#pair').textContent=on?'Direct connection':connected?'Controller paired':'Pair controller';
+  if(page==='editor')setPairButton(on?'Direct connection':connected?'Controller paired':'Pair controller');
  });
 }
 
 async function pairDialog(){if(modal)return;const v=gen,d=dialog('Pair a controller','<p>Open EditBox on your tablet, choose <b>Touch controller</b>, and enter this code.</p><div class="paircode">··· ···</div><p class="pairStatus" role="status">Opening session…</p>');try{if(!room){const r=await api('open');if(v!==gen){api('close',r).catch(()=>{});return}room=r;after=0;streams.clear();peer=makePeer("editor");poll(v)}d.querySelector('.paircode').textContent=room.code.slice(0,3)+' '+room.code.slice(3);d.querySelector('.pairStatus').textContent=connected?'Controller paired':'Waiting for controller…'}catch(e){d.querySelector('.paircode').hidden=true;d.querySelector('.pairStatus').textContent=e.message}}
-async function poll(v){if(v!==gen||!room)return;try{const r=await api('read',{...room,after});if(v!==gen)return;connected=r.connected;$('#pair').innerHTML=icon('link',16)+(direct?' Direct connection':connected?' Controller paired':' Pair controller');if(connected&&modal==='Pair a controller')$('dialog').close();for(const ev of r.events){if(ev.packet?.startsWith('@offer:'))peer?.answer(ev.packet.slice(7),JSON.parse(ev.commands));else if(!ev.packet?.startsWith('@'))deliverInput({packet:ev.packet,commands:JSON.parse(ev.commands)});after=ev.id}}catch(e){if(v!==gen)return;if(e.status===404||e.status===403){room=null;connected=false;$('#pair').textContent='Pair controller';return}$('#pair').textContent='Reconnecting…'}timer=setTimeout(()=>poll(v),direct?450:60)}
+async function poll(v){if(v!==gen||!room)return;try{const r=await api('read',{...room,after});if(v!==gen)return;connected=r.connected;setPairButton(direct?'Direct connection':connected?'Controller paired':'Pair controller');if(connected&&modal==='Pair a controller')$('dialog').close();for(const ev of r.events){if(ev.packet?.startsWith('@offer:'))peer?.answer(ev.packet.slice(7),JSON.parse(ev.commands));else if(!ev.packet?.startsWith('@'))deliverInput({packet:ev.packet,commands:JSON.parse(ev.commands)});after=ev.id}}catch(e){if(v!==gen)return;if(e.status===404||e.status===403){room=null;connected=false;setPairButton('Pair controller');return}setPairButton('Reconnecting…')}timer=setTimeout(()=>poll(v),direct?450:60)}
 function values(){return edits[idx]||{}}
 function value(k){return values()[k]||0}
 function format(k,n){if(k==='Aspect ratio')return ratios[n];if(k==='Straighten')return n+'°';return (n>0?'+':'')+(k==='Exposure'?(n/10).toFixed(1)+' EV':n)}
+function syncPresetApply(){
+ const existing=$('.presetApply');
+ const chosen=$('[data-look="'+preset+'"]');
+ if(panel!==2||!chosen){existing?.remove();return}
+ const btn=existing||document.createElement('button');
+ if(!existing){
+  btn.className='presetApply';
+  btn.dataset.apply='1';
+  btn.setAttribute('aria-label','Apply selected preset (▲)');
+  btn.title='Apply preset · ▲';
+  btn.innerHTML=cap('▲')+'<span>Apply preset</span>';
+ }
+ if(chosen.nextElementSibling!==btn)chosen.insertAdjacentElement('afterend',btn);
+}
 function ui(){
  app.querySelectorAll('[data-pane]').forEach(p=>p.classList.toggle('focused',+p.dataset.pane===panel));
  app.querySelectorAll('.adjust,.gradeControl').forEach((l,i)=>l.classList.toggle('on',panel===1&&i===item));
- app.querySelectorAll('[data-look]').forEach((b,i)=>{b.classList.toggle('chosen',i===preset);b.setAttribute('aria-pressed',i===preset)});
- $('#gestureHint').innerHTML=[wheelIcon+' Browse photos',cap('▲')+cap('▼')+' Categories',cap('▲')+' Apply '+cap('+')+' New preset',cap('▲')+cap('▼')+' Jump by visible photos'][panel];
+ app.querySelectorAll('[data-look]').forEach((b,i)=>{const active=panel===2&&i===preset;b.classList.toggle('chosen',active);b.setAttribute('aria-pressed',active)});
+ app.querySelectorAll('.railTitle .tabNavSlot').forEach(el=>el.innerHTML=tabNavGlyph());
+ $('#navHint').innerHTML=wheelSwipeMode
+  ?'<span class="hintItem"><span class="wheelIcon" aria-hidden="true">‹<i></i>›</span><span>Tabs</span></span><i class="itemSep" aria-hidden="true"></i><span class="hintItem"><span class="wheelIcon" aria-hidden="true"><i></i></span><span>Browse</span></span>'
+  :action('‹','Left tab')+action('›','Right tab')+'<i class="itemSep" aria-hidden="true"></i><span class="hintItem"><span class="wheelIcon" aria-hidden="true"><i></i></span><span>Browse</span></span>';
+ const ctx=$('#contextKeys');
+ if(panel===1){
+  ctx.innerHTML=action('▲','Category up')+action('▼','Category down');
+ }else if(panel===2){
+  ctx.innerHTML=action('▲','Apply preset');
+ }else{
+  ctx.innerHTML=action('▲','Page up')+action('▼','Page down');
+ }
  sync();
 }
 function sync(){
  if(page!=='editor')return;
- $('#viewTag').textContent=original?'Original':'Edited';
+ const edited=[...sliders,...gradeKeys].some(k=>value(k));
+ const viewTag=$('#viewTag');
+ viewTag.hidden=!edited&&!original;
+ viewTag.textContent=original?'Original':'Edited';
  $('#photoName').textContent=catalog[idx].title;
  const rating=ratings[idx]||0;
- for(const [key,disabled] of [['A',idx===0],['B',idx===catalog.length-1],['D',!history.length],['E',!future.length]])$('[data-act="'+key+'"]').disabled=disabled;
+ syncPresetApply();
+ for(const [key,disabled] of [['A',idx===0],['B',idx===catalog.length-1],['D',!history.length],['E',!future.length],['■',!clipboard]]){
+  const btn=$('[data-act="'+key+'"]');
+  if(btn)btn.disabled=disabled;
+ }
  $('[data-act="C"]').setAttribute('aria-pressed',original);
  app.querySelectorAll('[data-star]').forEach((b,i)=>{b.textContent=i<rating?'★':'☆';b.setAttribute('aria-pressed',i<rating)});
  app.querySelectorAll('[data-grade]').forEach((el,i)=>{
@@ -197,7 +311,21 @@ function bindMouseReset(el,index){
  };
 }
 
-function rate(n){ratings[idx]=clamp(n,0,5);sync();say(ratings[idx]+' / 5 stars')}
+function toast(msg){
+ const el=$('#toast');
+ if(!el)return;
+ el.textContent=msg;
+ el.classList.add('show');
+ clearTimeout(toastTimer);
+ toastTimer=setTimeout(()=>el.classList.remove('show'),1800);
+}
+function rate(n){
+ ratings[idx]=clamp(n,0,5);
+ sync();
+ const msg=ratings[idx]?'Rating: '+'★'.repeat(ratings[idx])+'☆'.repeat(5-ratings[idx]):'Rating cleared (0 stars)';
+ say(ratings[idx]+' / 5 stars');
+ toast(msg);
+}
 function say(s){$('#feedback').textContent=s}
 function commit(next,label){
  const old={...values()};if([...sliders,...gradeKeys].every(k=>(old[k]||0)===(next[k]||0)))return;
@@ -212,7 +340,7 @@ function command(k,n){
  if(page!=='editor')return;
  if(k!=='absolute')clearGhost();
  if(k==='navigate')return command('panel',panel+n);
- if(k==='stars'){rate(n);return}
+ if(k==='stars'){rate(n>0&&(ratings[idx]||0)===n?0:n);return}
  if(k==='preview'||k==='absolute'){
   if(panel!==1||activeTone()||n<0)return;
   const input=$('[data-i="'+item+'"]'),min=+input.min,max=+input.max;
@@ -222,8 +350,8 @@ function command(k,n){
   ghost.style.top=(input.offsetTop+input.clientHeight/2)+'px';
   ghost.dataset.value=format(sliders[item],target);input.parentElement.append(ghost);return;
  }
- if(k==='copy'&&panel===1){clipboard={...values()};say('Settings copied');return}
- if(k==='paste'&&panel===1&&clipboard){commit({...clipboard},'Paste settings');return}
+ if(k==='copy'){clipboard={...values()};sync();say('Settings copied');toast('Copied settings');return}
+ if(k==='paste'){if(!clipboard){say('Nothing copied to paste');toast('Nothing copied to paste');return}commit({...clipboard},'Paste settings');say('Pasted settings');toast('Pasted settings');return}
  if(k==='context'){
   if(panel===2){if(n<0)command('apply',1);return}
   if(panel===1){
@@ -236,29 +364,26 @@ function command(k,n){
   const edge=Number((n<0?visible[0]:visible.at(-1))?.dataset.photo??idx);
   selectPhoto(clamp(edge===idx?idx+n*Math.max(1,visible.length):edge,0,catalog.length-1));return;
  }
- if(k==='newPreset'&&panel===2){
-  const name='Custom '+(presets.length-6);presets.push([name,{...values()},'none']);preset=presets.length-1;
-  const b=document.createElement('button');b.dataset.look=preset;b.innerHTML='<img alt=""><span>'+name+'</span>';b.firstChild.src=catalog[idx].thumb;
-  b.onclick=()=>{panel=2;preset=+b.dataset.look;command('apply',1)};$('.looks').append(b);ui();b.scrollIntoView({block:'nearest'});say('Saved '+name);return;
- }
  if(k==='panel'){panel=clamp(n,0,3);ui();return}
  if(k==='photo'||k==='wheel'&&(panel===0||panel===3)){const target=clamp(idx+n,0,catalog.length-1);if(target!==idx)selectPhoto(target);return}
  if(k==='slide'&&(panel===0||panel===3))return;
  if(k==='rate'){rate((ratings[idx]||0)+n);return}
  if(k==='vertical'){const t=activeTone();if(panel===1&&t)grade(t,value(t+' X'),value(t+' Y')+n);return}
  if(k==='wheel'||k==='slide'){
-  if(panel===2){preset=clamp(preset+n,0,presets.length-1);ui();$('[data-look="'+preset+'"]').scrollIntoView({block:'nearest'});return}
+  if(panel===2){preset=clamp(preset+n,0,presets.length-1);ui();$('[data-look="'+preset+'"]').scrollIntoView({block:'nearest'});$('.presetApply')?.scrollIntoView({block:'nearest'});return}
   if(k==='wheel'){item=clamp(item+n,0,sliders.length-1);ui();const selected=app.querySelector('.adjust.on,.gradeControl.on');const group=selected.closest('details');if(group)group.open=true;selected.scrollIntoView({block:'nearest'})}
   else if(activeTone()){const t=activeTone();grade(t,value(t+' X')+n,value(t+' Y'))}else change(sliders[item],value(sliders[item])+n);
   return;
  }
- if(k==='apply'){const [name,settings]=presets[preset];commit({...settings},name);ui();say('Applied '+name);return}
+ if(k==='apply'){const [name,settings]=presets[preset];commit({...settings},name);ui();say('Applied '+name);toast('Applied '+name);return}
  if(k==='before'){original=!original;sync();paint();say(original?'Viewing original':'Viewing edits');return}
  if(k==='reset'){resetSelected();return}
  if(k!=='undo'&&k!=='redo')return;
  const stack=k==='undo'?history:future;if(!stack.length)return;
  const a=stack.pop();(k==='undo'?future:history).push(a);edits[a.idx]=k==='undo'?a.old:a.next;original=false;
- if(a.idx!==idx)selectPhoto(a.idx);else{sync();paint()}say((k==='undo'?'Undid ':'Redid ')+a.label);
+ if(a.idx!==idx)selectPhoto(a.idx);else{sync();paint()}
+ const msg=(k==='undo'?'Undid ':'Redid ')+a.label;
+ say(msg);toast(msg);
 }
 
 let developer=null,renderBusy=false,paintWanted=false,inputFrame=null,photoAbort=null;
@@ -313,7 +438,7 @@ function selectPhoto(i){
  signal.addEventListener('abort',()=>clearTimeout(upgrade),{once:true});
 }
 
-function pairing(message=''){app.innerHTML=topbar('Touch controller')+'<div class="pairPage"><section><div class="pairArt" aria-hidden="true">'+hardware()+'</div><small class="eyebrow">TOUCH CONTROLLER</small><h1>Pair with your editor.</h1><p>On the laptop, open the photo editor and select <b>Pair controller</b>. Enter its six-digit code here.</p><form><label for="code">Editor code</label><input id="code" type="text" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required><label class="tickOption"><input id="tickSound" type="checkbox"> Audible wheel ticks</label><button class="button primary">'+icon('link',16)+'Pair controller</button></form><p class="error" role="status">'+esc(message)+'</p><a href="#home">Back to workspace</a></section></div>';bindHeader();$('#tickSound').checked=localStorage.getItem('wheelSound')===null?!navigator.vibrate:localStorage.getItem('wheelSound')==='on';const form=$('form');form.onsubmit=async e=>{e.preventDefault();const sound=$('#tickSound').checked;localStorage.setItem('wheelSound',sound?'on':'off');prepareTicks(sound);const code=$('#code').value,v=gen;form.querySelector('button').disabled=true;$('.error').textContent='Connecting…';document.documentElement.requestFullscreen?.().catch(()=>{});try{const r=await api('join',{code});if(v!==gen)return;room={code,...r};seq=0;consoleView();peer=makePeer("controller");peer.start();pump(v)}catch(e){if(v!==gen)return;$('.error').textContent=e.message;form.querySelector('button').disabled=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}}}
+function pairing(message=''){app.innerHTML=topbar('Touch controller')+'<div class="pairPage"><section><div class="pairArt" aria-hidden="true">'+hardware()+'</div><small class="eyebrow">TOUCH CONTROLLER</small><h1>Pair with your editor.</h1><p>On the laptop, open the photo editor and select <b>Pair controller</b>. Enter its six-digit code here.</p><form><label for="code">Editor code</label><input id="code" type="text" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required><label class="tickOption"><input id="tickSound" type="checkbox"> Audible wheel ticks</label><label class="tickOption"><input id="pairSwipeToggle" type="checkbox"> Use wheel swipe instead of ‹ › tab buttons</label><button class="button primary">'+icon('link',16)+'Pair controller</button></form><p class="error" role="status">'+esc(message)+'</p><a href="#home">Back to workspace</a></section></div>';bindHeader();$('#tickSound').checked=localStorage.getItem('wheelSound')===null?!navigator.vibrate:localStorage.getItem('wheelSound')==='on';$('#pairSwipeToggle').checked=wheelSwipeMode;$('#pairSwipeToggle').onchange=e=>{wheelSwipeMode=e.target.checked;applyPanelNavMode()};const form=$('form');form.onsubmit=async e=>{e.preventDefault();const sound=$('#tickSound').checked;localStorage.setItem('wheelSound',sound?'on':'off');prepareTicks(sound);const code=$('#code').value,v=gen;form.querySelector('button').disabled=true;$('.error').textContent='Connecting…';document.documentElement.requestFullscreen?.().catch(()=>{});try{const r=await api('join',{code});if(v!==gen)return;room={code,...r};seq=0;consoleView();peer=makePeer("controller");peer.start();pump(v)}catch(e){if(v!==gen)return;$('.error').textContent=e.message;form.querySelector('button').disabled=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}}}
 function vibrate(ms=8){navigator.vibrate?.(ms)}
 function consoleView(){app.innerHTML='<div class="console">'+hardware(true)+'</div>';document.body.classList.add('paired');queue=[];packet=null;busy=false;bindDevice()}
 function bindDevice(){app.querySelectorAll('button[data-key]').forEach(b=>b.onclick=()=>{const k=b.dataset.key;vibrate();const c=controls.find(c=>c[0]===k);if(c?.[2])send(c[2],c[3])});
@@ -342,8 +467,10 @@ function bindSurface(el,kind){
   if(!moved&&kind==='slide')send('preview',-1);moved=true;
   const dx=p.x-last.x,dy=p.y-last.y,dt=Math.max(1,p.t-last.t);last=p;
   if(kind==='wheel'){
-   axis??=Math.abs(p.x-start.x)>Math.abs(p.y-start.y)?'horizontal':'vertical';
-   if(axis==='horizontal')return;
+   if(wheelSwipeMode){
+    axis??=Math.abs(p.x-start.x)>Math.abs(p.y-start.y)?'horizontal':'vertical';
+    if(axis==='horizontal')return;
+   }
    roll+=dy;el.style.setProperty('--roll',(roll%18)+'px');ry+=dy/25;
   }else{
    const gain=e.pressure>0&&e.pressure!==.5?.06+.36*e.pressure:.07+.16*Math.min(1,Math.hypot(dx,dy)/dt);
@@ -356,7 +483,7 @@ function bindSurface(el,kind){
  };
  el.onpointerup=e=>{
   if(e.pointerId!==finger)return;
-  if(kind==='wheel'&&axis==='horizontal'){const dx=point(e).x-start.x;if(Math.abs(dx)>=18)send('navigate',Math.sign(dx))}
+  if(kind==='wheel'&&wheelSwipeMode&&axis==='horizontal'){const dx=point(e).x-start.x;if(Math.abs(dx)>=18)send('navigate',Math.sign(dx))}
   if(kind==='slide'&&!moved)send('absolute',position);
  };
  el.onpointercancel=()=>{if(kind==='slide')send('preview',-1)};
@@ -371,10 +498,16 @@ document.addEventListener('keydown',e=>{
  if(page!=='editor'||modal||e.altKey)return;
  const k=e.key.toUpperCase();
  if(e.ctrlKey||e.metaKey){if(!['Z','Y'].includes(k))return;e.preventDefault();press(k==='Y'||e.shiftKey?'E':'D');return}
- if(controls.some(c=>c[0]===k)){e.preventDefault();press(k);return}
+ if(controls.some(c=>c[0]===k&&c[2])){e.preventDefault();press(k);return}
  const arrows={ARROWUP:['wheel',-1],ARROWDOWN:['wheel',1],ARROWLEFT:['navigate',-1],ARROWRIGHT:['navigate',1]};
  if(arrows[k]){e.preventDefault();command(...arrows[k])}
 });
+document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
+document.addEventListener('gesturechange',e=>e.preventDefault(),{passive:false});
+document.addEventListener('gestureend',e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+document.addEventListener('dblclick',e=>{if(e.target.closest('.device,.console'))e.preventDefault()},{passive:false});
 try{catalog=await (await fetch('/photos/raw-catalog.json',{cache:'no-cache'})).json();await route();addEventListener('hashchange',route)}catch{app.textContent='The sample collection could not load. Reload the page to try again.'}
 
 
