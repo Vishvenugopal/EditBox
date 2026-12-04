@@ -271,7 +271,8 @@ function resetSelected(){
  if(panel!==1)return;
  const tone=activeTone();
  if(tone)grade(tone,0,0);else change(sliders[item],0,false);
- say('Reset '+(tone?tone+' color grading':sliders[item]));
+ const msg='Reset '+(tone?tone+' color grading':sliders[item]);
+ say(msg);toast(msg);
 }
 function bindGrade(el){
  const tone=tones[+el.dataset.grade];
@@ -334,15 +335,28 @@ function commit(next,label){
 function change(k,n,notify=true){
  const [min,max]=ranges[k]||[-100,100];n=clamp(n,min,max);commit({...values(),[k]:n},k);if(notify)say(k+' '+format(k,n));
 }
-let clipboard=null,ghost=null;
+let clipboard=null,ghost=null,pendingGradeX=500,pendingGradeY=500;
 function clearGhost(){ghost?.remove();ghost=null}
 function command(k,n){
  if(page!=='editor')return;
- if(k!=='absolute')clearGhost();
+ if(!['absolute','gradeX','gradeY'].includes(k))clearGhost();
+ if(k==='gradeX'){pendingGradeX=n;return}
+ if(k==='gradeY'){pendingGradeY=n;return}
  if(k==='navigate')return command('panel',panel+n);
  if(k==='stars'){rate(n>0&&(ratings[idx]||0)===n?0:n);return}
  if(k==='preview'||k==='absolute'){
-  if(panel!==1||activeTone()||n<0)return;
+  if(panel!==1||n<0)return;
+  const tone=activeTone();
+  if(tone){
+   const gx=clamp(Math.round((pendingGradeX-500)/5),-100,100),gy=clamp(Math.round((pendingGradeY-500)/5),-100,100);
+   const [px,py]=gradePoint(gx,gy);
+   if(k==='absolute'){if(ghost){clearGhost();grade(tone,px,py)}return}
+   const disc=$('[data-grade="'+(item-gradingStart)+'"]');
+   if(!disc)return;
+   ghost=document.createElement('i');ghost.className='ghost';ghost.style.left=(50+px/2)+'%';ghost.style.top=(50+py/2)+'%';
+   const sat=Math.min(100,Math.round(Math.hypot(px,py))),angle=(Math.round(Math.atan2(py,px)*180/Math.PI)+360)%360;
+   ghost.dataset.value=sat?angle+'° · '+sat+'%':'Neutral';disc.append(ghost);return;
+  }
   const input=$('[data-i="'+item+'"]'),min=+input.min,max=+input.max;
   const target=Math.round(min+(max-min)*n/1000);
   if(k==='absolute'){if(ghost){clearGhost();change(sliders[item],target)}return}
@@ -445,7 +459,7 @@ function bindDevice(){app.querySelectorAll('button[data-key]').forEach(b=>b.oncl
  bindSurface($('.wheel'),'wheel');bindSurface($('.pad'),'slide');
 }
 function bindSurface(el,kind){
- let position=0,axis=null;
+ let position=0,gradeX=500,gradeY=500,axis=null,previousTap=null,tapTimer=0;
  let finger=null,start,last,moved=false,roll=0,rx=0,ry=0;
  function point(e){
   const rotated=page==='controller'&&matchMedia('(orientation:portrait)').matches;
@@ -453,18 +467,30 @@ function bindSurface(el,kind){
  }
  el.onpointerdown=e=>{
   if(finger!==null||e.button!==0)return;
+  clearTimeout(tapTimer);
   finger=e.pointerId;el.setPointerCapture(finger);start=last=point(e);
   axis=null;moved=false;rx=ry=0;el.classList.add('pressed');if(kind==='slide'){
    const r=el.getBoundingClientRect(),rotated=page==='controller'&&matchMedia('(orientation:portrait)').matches;
+   const padW=rotated?r.height:r.width,padH=rotated?r.width:r.height;
+   const cx=rotated?(r.top+r.height/2):(r.left+r.width/2);
+   const cy=rotated?(r.left+r.width/2):(r.top+r.height/2);
+   const dx=rotated?(e.clientY-cx):(e.clientX-cx);
+   const dy=rotated?(cy-e.clientX):(e.clientY-cy);
+   const radius=Math.max(1,Math.min(padW,padH)*0.46);
+   const [gx,gy]=gradePoint(dx/radius*100,dy/radius*100);
+   gradeX=500+gx*5;gradeY=500+gy*5;
    position=Math.round(1000*clamp(rotated?(e.clientY-r.top)/r.height:(e.clientX-r.left)/r.width,0,1));
-   send('preview',position);vibrate(4);
+   if(!previousTap||start.t-previousTap.t>=320||Math.hypot(start.x-previousTap.x,start.y-previousTap.y)>=28){
+    send('gradeX',gradeX);send('gradeY',gradeY);send('preview',position);
+   }
+   vibrate(4);
   }
  };
  el.onpointermove=e=>{
   if(e.pointerId!==finger)return;
   const p=point(e);
   if(!moved&&Math.hypot(p.x-start.x,p.y-start.y)<6)return;
-  if(!moved&&kind==='slide')send('preview',-1);moved=true;
+  if(!moved&&kind==='slide')send('preview',-1);moved=true;previousTap=null;
   const dx=p.x-last.x,dy=p.y-last.y,dt=Math.max(1,p.t-last.t);last=p;
   if(kind==='wheel'){
    if(wheelSwipeMode){
@@ -483,15 +509,28 @@ function bindSurface(el,kind){
  };
  el.onpointerup=e=>{
   if(e.pointerId!==finger)return;
-  if(kind==='wheel'&&wheelSwipeMode&&axis==='horizontal'){const dx=point(e).x-start.x;if(Math.abs(dx)>=18)send('navigate',Math.sign(dx))}
-  if(kind==='slide'&&!moved)send('absolute',position);
+  finger=null;el.classList.remove('pressed');
+  const p=point(e);
+  if(kind==='wheel'&&wheelSwipeMode&&axis==='horizontal'){const dx=p.x-start.x;if(Math.abs(dx)>=18)send('navigate',Math.sign(dx))}
+  if(kind==='slide'&&!moved){
+   if(p.t-start.t>=300){
+    previousTap=null;send('gradeX',gradeX);send('gradeY',gradeY);send('absolute',position);
+   }else if(previousTap&&p.t-previousTap.t<350&&Math.hypot(p.x-previousTap.x,p.y-previousTap.y)<28){
+    clearTimeout(tapTimer);previousTap=null;
+    send('preview',-1);send('reset',1);vibrate();
+   }else{
+    previousTap=p;
+    const target=position,tx=gradeX,ty=gradeY;
+    tapTimer=setTimeout(()=>{previousTap=null;if(el.isConnected){send('gradeX',tx);send('gradeY',ty);send('absolute',target)}},240);
+   }
+  }else previousTap=null;
  };
- el.onpointercancel=()=>{if(kind==='slide')send('preview',-1)};
+ el.onpointercancel=()=>{finger=null;el.classList.remove('pressed');clearTimeout(tapTimer);previousTap=null;if(kind==='slide')send('preview',-1)};
  el.onlostpointercapture=()=>{finger=null;el.classList.remove('pressed')};
  el.onwheel=e=>{e.preventDefault();if(kind==='wheel'){const n=Math.sign(e.deltaY);send('wheel',n);detents(n,el)}else{send('slide',Math.sign(e.deltaX));send('vertical',Math.sign(e.deltaY))}};
 }
 
-function send(k,n){if(page==='editor'){command(k,n);return}if(!n&&!['panel','absolute','preview','stars'].includes(k))return;const tail=queue.at(-1);if(tail&&['wheel','slide','vertical'].includes(k)&&tail[0]===k&&Math.sign(tail[1])===Math.sign(n)&&Math.abs(tail[1]+n)<1000)tail[1]+=n;else queue.push([k,n]);if(!busy){clearTimeout(timer);pump(gen)}}
+function send(k,n){if(page==='editor'){command(k,n);return}if(!n&&!['panel','absolute','preview','stars','gradeX','gradeY'].includes(k))return;const tail=queue.at(-1);if(tail&&['wheel','slide','vertical'].includes(k)&&tail[0]===k&&Math.sign(tail[1])===Math.sign(n)&&Math.abs(tail[1]+n)<1000)tail[1]+=n;else queue.push([k,n]);if(!busy){clearTimeout(timer);pump(gen)}}
 async function pump(v){if(v!==gen||!room||busy)return;busy=true;if(!packet)packet=queue.length?{commands:queue.splice(0,80),packet:room.key.slice(0,16)+"-"+String(++seq)}:{commands:[],packet:"heartbeat"};let delay=3000;try{const fast=packet.commands.length&&await peer?.deliver(packet);if(!fast){await api('send',{...room,...packet});lastHeartbeat=Date.now()}else if(Date.now()-lastHeartbeat>3000){lastHeartbeat=Date.now();api('send',{...room,commands:[],packet:'heartbeat'}).catch(()=>{})}if(v!==gen)return;packet=null;delay=queue.length?0:3000}catch(e){if(v!==gen)return;if([403,404].includes(e.status)){room=null;document.body.classList.remove('paired');pairing(e.message);return}delay=480}finally{if(v===gen)busy=false}timer=setTimeout(()=>pump(v),delay)}
 async function route(){photoAbort?.abort();photoVersion++;source=null;inputFrame=null;developer?.terminate();developer=null;renderBusy=false;stopTicks();peer?.close();peer=null;direct=false;const next=location.hash.slice(1)||'home';if(page==='editor'&&room)api('close',room).catch(()=>{});if(page==='controller'&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});clearTimeout(timer);room=null;connected=false;busy=false;modal='';gen++;page=next==='combined'?'editor':next;document.body.classList.remove('paired');window.scrollTo(0,0);if(next==='controller')pairing();else if(page==='editor')editor(next==='combined');else home()}
 document.addEventListener('keydown',e=>{

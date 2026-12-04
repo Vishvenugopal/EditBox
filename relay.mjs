@@ -41,7 +41,7 @@ export async function relay(req,db){
  }
  if(op==='close'&&v.key===room.editor){await q('DELETE FROM rooms WHERE code=?',v.code).run();return reply({ok:true})}
  if(v.key===room.controller&&op==='send'){
-  if(!Array.isArray(v.commands)||v.commands.length>80||!v.commands.every(c=>Array.isArray(c)&&['panel','wheel','slide','undo','redo','before','reset','photo','rate','apply','vertical','absolute','preview','context','stars','copy','paste','navigate','newPreset'].includes(c[0])&&Number.isInteger(c[1])&&Math.abs(c[1])<=1000)||typeof v.packet!=='string'||v.packet.startsWith('@')||v.packet.length>60)return reply({error:'Invalid control input.'},400);
+  if(!Array.isArray(v.commands)||v.commands.length>80||!v.commands.every(c=>Array.isArray(c)&&['panel','wheel','slide','undo','redo','before','reset','photo','rate','apply','vertical','absolute','preview','gradeX','gradeY','context','stars','copy','paste','navigate','newPreset'].includes(c[0])&&Number.isInteger(c[1])&&Math.abs(c[1])<=1000)||typeof v.packet!=='string'||v.packet.startsWith('@')||v.packet.length>60)return reply({error:'Invalid control input.'},400);
   await q('UPDATE rooms SET seen=? WHERE code=? AND controller=?',now,v.code,v.key).run();
   if(v.commands.length)await q('INSERT OR IGNORE INTO events(code,packet,commands) VALUES(?,?,?)',v.code,v.packet,JSON.stringify(v.commands)).run();
   return reply({ok:true});
