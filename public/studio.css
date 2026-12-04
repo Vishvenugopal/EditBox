@@ -81,3 +81,6 @@ body:has(.darkroom) header{height:44px;padding:0 17px;background:#171717;border-
 .adjust{position:relative}.ghost{position:absolute;transform:translate(-50%,-50%);width:13px;height:13px;border:2px solid white;border-radius:50%;background:#849aaf88;pointer-events:none}
 .ghost:before{content:attr(data-value);position:absolute;bottom:13px;left:50%;transform:translateX(-50%);background:#181818;color:white;padding:2px 4px;white-space:nowrap;font:11px monospace}
 @media(max-width:650px){.panes{grid-template-columns:minmax(0,1fr) minmax(0,.85fr) 80px;grid-template-rows:minmax(145px,1fr) minmax(125px,1fr)}.imagePane{grid-column:1/3}.filmPane{grid-column:3;grid-row:1/3}.darkroom{height:calc(100dvh - 44px);min-height:540px}.staticKeys{gap:4px}.dock .device{width:min(100%,58vh)}}
+@media(min-width:900px){.modes{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.art2{position:relative;overflow:hidden}.art2 .monitor{transform:translateY(-12%) scale(.8)}.art2 .device{position:absolute;bottom:9%;width:57%;transform:none}
+@media(orientation:portrait) and (min-width:651px){.dock .device{width:min(94%,920px)}}
