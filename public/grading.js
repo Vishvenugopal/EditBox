@@ -2,9 +2,9 @@ export const tones = ['Shadows','Midtones','Highlights'];
 export const gradeKeys = tones.flatMap(t => [t+' X',t+' Y']);
 
 export function gradingPanel(){
- return '<div class="groupTitle">Color grading</div><div class="grading">'+tones.map((tone,i)=>
+ return '<details class="sliderGroup" open><summary class="groupTitle">Color grading</summary><div class="grading">'+tones.map((tone,i)=>
   '<div class="gradeControl"><span>'+tone+'</span><button type="button" class="gradeDisc" data-grade="'+i+'" aria-label="'+tone+' color wheel" title="Drag to grade · Double-click to reset"><i></i></button><output></output></div>'
- ).join('')+'</div>';
+ ).join('')+'</div></details>';
 }
 
 export function gradePoint(x,y){

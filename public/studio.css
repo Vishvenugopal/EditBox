@@ -109,3 +109,453 @@ body:has(.darkroom) header{height:44px;padding:0 17px;background:#171717;border-
 .device .wheel{left:2%;width:25.5%;border-radius:1px}
 .device .starKey{clip-path:polygon(0 0,100% 0,97% 44%,88% 58%,88% 100%,50% 87%,12% 100%,12% 58%,3% 44%);background:#111;filter:drop-shadow(0 1px 1px #0008)}
 .device .starKey::before{inset:.4cqw;background:linear-gradient(160deg,#ffda64,#eab22d 50%,#c89117);box-shadow:inset 0 .22cqw .14cqw #ffeda1}
+
+/* Unified minimal tactile design language across home, darkroom, and device controller. */
+body {
+  --bg: #151718;
+  --card: #212325;
+  --line: #101113;
+  --edge: #383c40;
+  --mint: #b2dce8;
+  --muted: #a6abb0;
+  background: var(--bg);
+  color: #eceff1;
+}
+body:has(.darkroom) {
+  background: #141617;
+  color: #e7e9eb;
+  --mint: #a8d8e6;
+}
+header {
+  background: linear-gradient(180deg, #222427, #1b1d1f);
+  border-bottom: 2px solid #0e0f10;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 7%);
+}
+header > i {
+  border-left: 2px solid #2e3236;
+}
+.mode {
+  background: #202225;
+  border: 2px solid #101113;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 7%), 0 2px 6px rgb(0 0 0 / 35%);
+}
+.art,
+.pairArt {
+  background-color: #181a1c;
+  background-image: radial-gradient(#6c737945 1px, transparent 1px);
+  border-bottom: 2px solid #101113;
+  box-shadow: inset 0 -1px 0 rgb(255 255 255 / 4%);
+}
+.art:before,
+.pairArt:before {
+  background: radial-gradient(ellipse at center, #7b88921c, transparent 70%);
+}
+.art1 {
+  background-color: #191b1d;
+}
+.monitor .mscreen {
+  background: #17191a;
+  border: 4px solid #111314;
+  border-bottom-width: 6px;
+  box-shadow: 0 0 0 1.5px #454a4f, 0 2px 5px rgb(0 0 0 / 60%);
+}
+.mtools {
+  background: #242629;
+  border-left: 1px solid #101113;
+}
+.rec {
+  color: #cfe3ec;
+  border: 1.5px solid #445863;
+  background: #232f35;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 8%);
+}
+.button,
+.secondary {
+  border-width: 2px;
+}
+.primary {
+  background: linear-gradient(180deg, #bce2ee, #9fd0e0);
+  color: #11191e;
+  border: 2px solid #101113;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 60%), 0 1px 0 rgb(255 255 255 / 5%);
+}
+.primary:hover {
+  background: linear-gradient(180deg, #c9eaf4, #add9e7);
+  color: #0d1418;
+}
+.secondary {
+  background: linear-gradient(180deg, #35393d, #2b2e32);
+  color: #eceff2;
+  border: 2px solid #101113;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 1px 0 rgb(255 255 255 / 4%);
+}
+.secondary:hover {
+  background: linear-gradient(180deg, #3e4348, #33373b);
+}
+dialog,
+.pairPage section {
+  background: #212326;
+  color: #eff1f3;
+  border: 2px solid #101113;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 9%), 0 14px 36px rgb(0 0 0 / 65%);
+}
+.legend > div {
+  border-bottom: 2px solid #16181a;
+}
+.paircode,
+#code {
+  background: #141617;
+  border: 2px solid #35393d;
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 60%);
+}
+
+/* Darkroom workspace, panels, category tabs, and preset dividers */
+.darkroom {
+  --panel-surface: #181a1b;
+  --category-surface: #232629;
+  --panel-edge: #35393d;
+  --seam: #0e0f10;
+  --inset-light: inset 0 1px 0 rgb(255 255 255 / 9%);
+  background: var(--panel-surface);
+}
+.darkroom .workspaceBar {
+  background: linear-gradient(180deg, #222427, #1b1d1f);
+  border-bottom: 2px solid var(--seam);
+  box-shadow: var(--inset-light), inset 0 -1px 0 rgb(0 0 0 / 35%);
+}
+.darkroom #pair {
+  background: linear-gradient(180deg, #35393d, #2b2e32);
+  border: 2px solid #101113;
+  border-radius: 5px;
+  min-height: 28px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 1px 0 rgb(255 255 255 / 4%);
+}
+.darkroom #pair:hover {
+  background: linear-gradient(180deg, #3e4348, #33373b);
+}
+.darkroom .panes {
+  gap: 2px;
+  background: var(--seam);
+}
+.darkroom .rail,
+.darkroom .imagePane {
+  box-shadow: inset 1px 0 0 rgb(255 255 255 / 4%), inset -1px 0 0 rgb(0 0 0 / 35%);
+}
+.darkroom .imagePane {
+  background: #131516;
+}
+.darkroom .rail {
+  background: var(--panel-surface);
+}
+.darkroom .rail > .railTitle,
+.darkroom .imageTitle {
+  background: linear-gradient(180deg, #2d3034 0%, #24272a 100%);
+  border-bottom: 2px solid var(--seam);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%), inset 0 -1px 0 rgb(0 0 0 / 30%);
+  color: #c2c6ca;
+}
+.darkroom .imageTitle .railTitle {
+  background: transparent;
+  border-bottom: 0;
+  box-shadow: none;
+}
+.darkroom .focused > .railTitle,
+.darkroom .focused > .imageTitle {
+  background: linear-gradient(180deg, #3c5460 0%, #2e434d 100%);
+  color: #ffffff;
+  border-bottom: 2px solid #a8d8e6;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 20%), inset 0 -1px 0 rgb(168 216 230 / 25%);
+}
+.darkroom #viewTag {
+  background: #1a1c1e;
+  border: 1.5px solid #101113;
+  border-radius: 4px;
+  padding: 1px 7px;
+  font-size: 11px;
+  color: #cfd4d8;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%);
+}
+.darkroom .railBody {
+  background: var(--panel-surface);
+  padding: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  scrollbar-color: #4b5055 var(--panel-surface);
+}
+.darkroom .sliderGroup,
+.darkroom .presetGroup {
+  flex-shrink: 0;
+  background: var(--category-surface);
+  border: 2px solid var(--seam);
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 5%), 0 1px 0 rgb(255 255 255 / 4%);
+}
+.darkroom .groupTitle {
+  background: linear-gradient(180deg, #41464b 0%, #34383d 100%);
+  color: #f3f5f6;
+  font: 600 12.5px/1.35 "Segoe UI", Arial, sans-serif;
+  padding: 7px 11px;
+  border-top: 0;
+  border-bottom: 2px solid #111314;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 16%), inset 0 -1px 0 rgb(0 0 0 / 28%);
+}
+.darkroom details.sliderGroup:not([open]) > .groupTitle {
+  border-bottom-color: transparent;
+}
+.darkroom .sliderGroup summary::marker {
+  color: #cdd3d8;
+  font-size: 10px;
+}
+.darkroom .sliderGroup summary:hover {
+  background: linear-gradient(180deg, #4a5056 0%, #3c4147 100%);
+}
+.darkroom .sliderGroup summary:focus-visible {
+  outline: 2px solid #a8d8e6;
+  outline-offset: -2px;
+}
+.darkroom .adjust {
+  padding: 6px 11px 7px;
+  border-left: 3px solid transparent;
+}
+.darkroom .adjust.on {
+  background: #2f363c;
+  border-left-color: #a8d8e6;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%);
+}
+.sliderGroup .adjust:has(input[aria-label$=" luminance"]):not(:last-child) {
+  border-bottom: 2px solid #16181a;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 4%);
+  padding-bottom: 10px;
+  margin-bottom: 4px;
+}
+.darkroom .adjust input[type=range] {
+  height: 8px;
+  border: 1.5px solid #101213;
+  border-radius: 5px;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 78%), 0 1px 0 rgb(255 255 255 / 7%);
+}
+.darkroom .adjust input[type=range]::-webkit-slider-thumb {
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid #141617;
+  background: linear-gradient(180deg, #f3f5f6, #adb2b7);
+  box-shadow: inset 0 1px 0 #fff, 0 1px 3px rgb(0 0 0 / 75%);
+}
+.darkroom .adjust input[type=range]::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid #141617;
+  background: #dce0e3;
+}
+.grading {
+  padding: 2px 0;
+}
+.grading .gradeControl {
+  padding: 10px 11px;
+  border-radius: 0;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-bottom: 2px solid #16181a;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 4%);
+}
+.grading .gradeControl:last-child {
+  border-bottom: 0;
+  box-shadow: none;
+}
+.grading .gradeControl.on {
+  background: #2f363c;
+  border-left-color: #a8d8e6;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%), 0 1px 0 rgb(255 255 255 / 4%);
+}
+.gradeDisc {
+  border: 2px solid #101213;
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 55%), 0 1px 0 rgb(255 255 255 / 9%);
+}
+.looks {
+  padding: 0;
+}
+.looks button {
+  padding: 7px 10px;
+  gap: 10px;
+  border-left: 3px solid transparent;
+  color: #d6dade;
+}
+.looks button span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.looks button + button {
+  border-top: 2px solid #151719;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 5%);
+}
+.looks img {
+  border: 2px solid #111314;
+  border-radius: 3px;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 8%);
+}
+.looks button:hover {
+  background: #2c3034;
+}
+.looks button.chosen {
+  background: #31393f;
+  border-left-color: #a8d8e6;
+  color: #ffffff;
+}
+.darkroom .railFoot {
+  padding: 7px 10px;
+  background: linear-gradient(180deg, #25282b, #1f2123);
+  border-top: 2px solid var(--seam);
+  box-shadow: var(--inset-light);
+}
+.darkroom .film {
+  background: var(--panel-surface);
+  padding: 7px;
+  gap: 6px;
+  scrollbar-color: #4b5055 var(--panel-surface);
+}
+.darkroom .film button {
+  border: 2px solid #35393d;
+  border-radius: 4px;
+  background: #101213;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%), 0 1px 2px rgb(0 0 0 / 45%);
+}
+.darkroom .film .on {
+  border-color: #a8d8e6;
+  box-shadow: 0 0 0 1px rgb(168 216 230 / 35%), 0 2px 6px rgb(0 0 0 / 50%);
+}
+.darkroom .developTools {
+  background: linear-gradient(180deg, #26292c, #1f2224);
+  border-block: 2px solid var(--seam);
+  box-shadow: var(--inset-light);
+  padding: 4px 12px;
+}
+.mapped {
+  border: 1.5px solid transparent;
+  border-radius: 4px;
+  padding: 3px 6px;
+}
+.mapped:hover:not(:disabled),
+.mapped[aria-pressed=true] {
+  background: #33373c;
+  border-color: #4b5056;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%);
+}
+.cap {
+  border: 1.5px solid #121415;
+  border-radius: 4px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 32%), inset 0 -1px 0 rgb(0 0 0 / 28%), 0 1px 2px rgb(0 0 0 / 55%);
+}
+
+/* Tactile hardware controller & matching keycaps */
+.dock {
+  background: #141617;
+  padding: 8px 12px 10px;
+  border-top: 2px solid #0e0f10;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%);
+}
+.console {
+  background: #131516;
+}
+.device,
+.device.live {
+  border: clamp(3px, .52vw, 7px) solid #141618;
+  border-radius: 1.8% / 6.2%;
+  background: linear-gradient(165deg, #3c4044 0%, #2d3034 55%, #24272a 100%);
+  box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 16%), inset 0 -2px 3px rgb(0 0 0 / 45%), 0 4px 0 #101213, 0 8px 16px rgb(0 0 0 / 55%);
+}
+.console .device.live {
+  border: clamp(3px, .45vw, 6px) solid #131516;
+  box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 14%), inset 0 -2px 4px rgb(0 0 0 / 45%);
+}
+.device .wheel {
+  border: .85cqw solid #111314;
+  border-radius: .55cqw;
+  background: linear-gradient(90deg, rgb(0 0 0 / 58%), transparent 20% 80%, rgb(0 0 0 / 58%)), repeating-linear-gradient(0deg, #101213 0 .9cqw, #393d41 .9cqw 1.8cqw);
+  background-position: 0 0, 0 var(--roll, 0px);
+  box-shadow: inset 0 2px 5px rgb(0 0 0 / 75%), inset 0 -2px 5px rgb(0 0 0 / 75%), 0 1px 0 rgb(255 255 255 / 13%);
+}
+.device .pad {
+  background-color: #131517;
+  background-image: radial-gradient(circle, #3f4448 0 12%, transparent 14%);
+  border: .85cqw solid #101213;
+  border-radius: .75cqw;
+  box-shadow: inset 0 2px 6px rgb(0 0 0 / 82%), 0 1px 0 rgb(255 255 255 / 13%);
+}
+.device .face {
+  border: .45cqw solid #121415;
+  border-radius: .75cqw;
+  box-shadow: inset 0 .2cqw 0 rgb(255 255 255 / 34%), inset 0 -.2cqw 0 rgb(0 0 0 / 28%), 0 .22cqw .25cqw rgb(0 0 0 / 45%);
+}
+.device .face-gray,
+.cap.gray {
+  background: linear-gradient(180deg, #989c9f, #83878a);
+  color: #141618;
+}
+.device .face-blue,
+.cap.blue {
+  background: linear-gradient(180deg, #5287bd, #3e70a3);
+  color: #f5f8fa;
+}
+.device .face-green,
+.cap.green {
+  background: linear-gradient(180deg, #54b274, #40985e);
+  color: #0e2215;
+}
+.device .face-yellow,
+.cap.yellow {
+  background: linear-gradient(180deg, #e8c658, #d2ad3c);
+  color: #261f08;
+}
+.device .face-orange,
+.cap.orange {
+  background: linear-gradient(180deg, #e49b52, #ce8238);
+  color: #291708;
+}
+.device .face-red,
+.cap.red {
+  background: linear-gradient(180deg, #c45754, #aa423f);
+  color: #ffffff;
+}
+.device .rocker {
+  border: .32cqw solid #111314;
+  border-radius: .55cqw;
+  background: linear-gradient(180deg, #2b2e31, #222528);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 1px 1px rgb(0 0 0 / 45%);
+  color: #d7dce0;
+  font-size: 2.4cqw;
+}
+.live .key:active {
+  filter: brightness(1.08);
+  transform: translateY(1.5px);
+  box-shadow: inset 0 2px 5px rgb(0 0 0 / 65%);
+}
+.live .pad.pressed {
+  border-color: #2f3b41;
+  box-shadow: inset 0 2px 7px rgb(0 0 0 / 85%), 0 0 0 1.5px rgb(168 216 230 / 28%);
+}
+.live .wheel.pressed {
+  border-color: #2c353a;
+}
+
+@media (max-width: 1180px) {
+  .darkroom .railBody { padding: 5px; gap: 6px; }
+  .looks button { padding: 6px 6px; gap: 6px; font-size: 11.5px; }
+  .looks img { width: 34px; height: 23px; }
+}
+@media (max-width: 850px) {
+  .looks button { padding: 5px 5px; gap: 5px; font-size: 11.5px; }
+  .looks img { width: 32px; height: 22px; }
+  .darkroom .adjust { padding: 5px 7px; }
+}
+@media (max-width: 650px) {
+  .darkroom .railBody { padding: 4px; gap: 5px; }
+  .darkroom .film { padding: 4px; gap: 4px; }
+  .darkroom .developTools { padding: 4px 6px; }
+  .darkroom .groupTitle { padding: 5px 8px; font-size: 12px; }
+}
+@media (max-width: 510px) {
+  .art { border-bottom: 0; border-right: 2px solid #101113; }
+}
