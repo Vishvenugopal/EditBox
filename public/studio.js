@@ -20,9 +20,10 @@ function cap(id){
 function hardware(live=false){
  const tag=live?'button':'i';
  const keys=controls.map(([id,label,,,color],i)=>{
-  const type=i<5?'starKey':i<15?'face':'rocker';
-  const position='--row:'+i%5+';--col:'+(i>=10?1:0)+';--side:'+(i===16?1:0);
-  return '<'+tag+' class="key '+type+' face-'+(color||'gray')+'" style="'+position+'" data-key="'+id+'" aria-label="'+label+'" title="'+label+'">'+id+'</'+tag+'>';
+  const type=i<6?'starKey':i<16?'face':'rocker';
+  const element=type==='rocker'?'span':tag;
+  const position='--row:'+(i<6?i:(i-6)%5)+';--col:'+(i>=11?1:0)+';--side:'+(i===17?1:0);
+  return '<'+element+' class="key '+type+' face-'+(color||'gray')+'" style="'+position+'" data-key="'+id+'" aria-label="'+label+'" title="'+label+'">'+id+'</'+element+'>';
  }).join('');
  return '<div class="device '+(live?'live':'replica')+'"><div class="wheel" aria-label="Selection wheel"></div>'+keys+'<div class="pad" aria-label="Adjustment surface"></div></div>';
 }
@@ -34,7 +35,7 @@ function home(){const cards=[['editor','Photo editor','Edit your photos on a lap
 function bindHeader(){if($('[data-guide]'))$('[data-guide]').onclick=guide}
 function dialog(title,body){modalReturn=document.activeElement;modal=title;const d=document.createElement('dialog');d.innerHTML='<div class="dialoghead"><h2>'+title+'</h2><button class="icon" aria-label="Close">'+icon('close')+'</button></div>'+body;app.append(d);d.querySelector('button').onclick=()=>d.close();d.onclose=()=>{modal='';d.remove();modalReturn?.focus()};d.showModal();return d}
 function guide(){
- dialog('Control guide','<div class="keymap">'+controls.map(([id,label])=>'<div>'+cap(id)+label+'</div>').join('')+'</div><p>Use the wheel side buttons or keyboard left and right arrows to switch panels. Roll to browse. In Editing, hold the pad to preview an exact setting and release to apply. Drag for relative adjustments. Double-click a software control to reset it.</p>');
+ dialog('Control guide','<div class="keymap">'+controls.map(([id,label])=>'<div>'+cap(id)+label+'</div>').join('')+'</div><p>Swipe the wheel horizontally or use the keyboard left and right arrows to switch panels. Roll to browse. In Editing, hold the pad to preview an exact setting and release to apply. Drag for relative adjustments. Double-click a software control to reset it.</p>');
 }
 
 async function api(op,body={}){const r=await fetch('/pair/'+op,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok){let m;try{m=(await r.json()).error}catch{}const e=new Error(m||'Connection unavailable. Try again.');e.status=r.status;throw e}return r.json()}
@@ -61,12 +62,12 @@ function sliderGroups(){
 }
 
 function editor(combined=false){
- app.innerHTML=topbar('Develop')+'<div class="darkroom"><div class="workspaceBar"><span>Sample collection <i>/</i> <strong id="photoName"></strong> <a id="rawOriginal" target="_blank" rel="noopener noreferrer">Original RAW ↗</a></span><button class="secondary" id="pair">'+icon('link',15)+' Pair controller</button></div><div class="panes">'+
- '<section class="imagePane" data-pane="0"><div class="imageTitle">'+head('A','Image')+'<span id="viewTag"></span></div><div class="photoStage"><canvas aria-label="Edited photograph"></canvas></div><div class="imageFoot">'+action('C','Compare')+'<div class="rating"><span>Rating</span>'+Array.from({length:5},(_,i)=>'<button data-star="'+(i+1)+'" aria-label="Rate '+(i+1)+' stars">☆</button>').join('')+'</div></div></section>'+
+ app.innerHTML='<div class="darkroom"><div class="workspaceBar"><a class="brand" href="#home"><b>EditBox</b></a><span>Sample collection <i>/</i> <strong id="photoName"></strong></span><button class="guide" data-guide>Control guide</button><button class="secondary" id="pair">'+icon('link',15)+' Pair controller</button></div><div class="panes">'+
+ '<section class="imagePane" data-pane="0"><div class="imageTitle">'+head('A','Image')+'<span id="viewTag"></span><div class="rating"><span>Rating</span>'+Array.from({length:5},(_,i)=>'<button data-star="'+(i+1)+'" aria-label="Rate '+(i+1)+' stars">☆</button>').join('')+'</div></div><div class="photoStage"><canvas aria-label="Edited photograph"></canvas></div></section>'+
  '<section class="rail editingPane" data-pane="1">'+head('B','Editing')+'<div class="railBody" id="controls">'+sliderGroups()+gradingPanel()+'</div><div class="railFoot resetHint"><span title="Double-click the slider or color wheel with a mouse.">Double-click a control to reset</span></div></section>'+
  '<section class="rail presetsPane" data-pane="2">'+head('C','Presets')+'<div class="railBody"><div class="groupTitle">Built-in presets</div><div class="looks">'+presets.map(([name,,filter],i)=>'<button data-look="'+i+'"><img alt="" style="filter:'+filter+'"><span>'+name+'</span></button>').join('')+'</div></div><div class="railFoot">'+action('▲','Apply preset')+'</div></section>'+
  '<section class="rail filmPane" data-pane="3">'+head('film','Filmstrip')+'<div class="film">'+catalog.map((p,i)=>'<button data-photo="'+i+'" aria-label="'+esc(p.title)+'"><img loading="lazy" src="'+p.thumb+'" alt=""><small>'+num(i+1)+'</small><span class="thumbStars"></span></button>').join('')+'</div><div class="railFoot"><span id="position"></span> <a class="credits" href="/photos/credits.html" target="_blank" rel="noopener">Credits</a></div></section></div>'+
- '<div class="developTools"><span id="gestureHint"></span><span id="feedback" role="status"></span><div class="staticKeys">'+['A','B','D','E'].map(id=>action(id)).join('')+'<span>1–5 ★</span></div></div>'+(combined?'<div class="dock">'+hardware(true)+'</div>':'')+'</div>';
+ '<div class="developTools"><span id="gestureHint"></span><span id="feedback" role="status"></span><div class="staticKeys">'+['A','B','C','D','E'].map(id=>action(id)).join('')+'</div></div>'+(combined?'<div class="dock">'+hardware(true)+'</div>':'')+'</div>';
  if(combined)bindDevice();
  app.querySelectorAll('[data-focus]').forEach(b=>b.onclick=()=>command('panel',+b.closest('[data-pane]').dataset.pane));
  bindHeader();$('#pair').onclick=pairDialog;
@@ -102,7 +103,7 @@ function makePeer(role){
  });
 }
 
-async function pairDialog(){if(modal)return;const v=gen,d=dialog('Pair a controller','<p>Open EditBox on your tablet, choose <b>Touch controller</b>, and enter this code.</p><div class="paircode">··· ···</div><p class="pairStatus" role="status">Opening session…</p>');try{if(!room){const r=await api('open');if(v!==gen){api('close',r).catch(()=>{});return}room=r;after=0;streams.clear();peer=makePeer("editor");poll(v)}d.querySelector('.paircode').textContent=room.code.slice(0,3)+' '+room.code.slice(3);d.querySelector('.pairStatus').textContent=connected?'Controller paired':'Waiting for controller…'}catch(e){d.querySelector('.pairStatus').textContent=e.message}}
+async function pairDialog(){if(modal)return;const v=gen,d=dialog('Pair a controller','<p>Open EditBox on your tablet, choose <b>Touch controller</b>, and enter this code.</p><div class="paircode">··· ···</div><p class="pairStatus" role="status">Opening session…</p>');try{if(!room){const r=await api('open');if(v!==gen){api('close',r).catch(()=>{});return}room=r;after=0;streams.clear();peer=makePeer("editor");poll(v)}d.querySelector('.paircode').textContent=room.code.slice(0,3)+' '+room.code.slice(3);d.querySelector('.pairStatus').textContent=connected?'Controller paired':'Waiting for controller…'}catch(e){d.querySelector('.paircode').hidden=true;d.querySelector('.pairStatus').textContent=e.message}}
 async function poll(v){if(v!==gen||!room)return;try{const r=await api('read',{...room,after});if(v!==gen)return;connected=r.connected;$('#pair').innerHTML=icon('link',16)+(direct?' Direct connection':connected?' Controller paired':' Pair controller');if(connected&&modal==='Pair a controller')$('dialog').close();for(const ev of r.events){if(ev.packet?.startsWith('@offer:'))peer?.answer(ev.packet.slice(7),JSON.parse(ev.commands));else if(!ev.packet?.startsWith('@'))deliverInput({packet:ev.packet,commands:JSON.parse(ev.commands)});after=ev.id}}catch(e){if(v!==gen)return;if(e.status===404||e.status===403){room=null;connected=false;$('#pair').textContent='Pair controller';return}$('#pair').textContent='Reconnecting…'}timer=setTimeout(()=>poll(v),direct?450:60)}
 function values(){return edits[idx]||{}}
 function value(k){return values()[k]||0}
@@ -284,7 +285,6 @@ function selectPhoto(i){
  $('#feedback').textContent='';app.querySelectorAll('[data-photo]').forEach((b,j)=>b.classList.toggle('on',j===i));
  const b=$('[data-photo="'+i+'"]'),strip=$('.film');
  if(b.offsetTop<strip.scrollTop)strip.scrollTop=b.offsetTop;else if(b.offsetTop+b.offsetHeight>strip.scrollTop+strip.clientHeight)strip.scrollTop=b.offsetTop+b.offsetHeight-strip.clientHeight;
- const link=$('#rawOriginal');link.href=photo.raw;link.title=photo.camera||'Original camera file';
  ui();
  const signal=photoAbort.signal;
  const thumb=b.querySelector('img');
@@ -301,11 +301,11 @@ function selectPhoto(i){
 function pairing(message=''){app.innerHTML=topbar('Touch controller')+'<div class="pairPage"><section><div class="pairArt" aria-hidden="true">'+hardware()+'</div><small class="eyebrow">TOUCH CONTROLLER</small><h1>Pair with your editor.</h1><p>On the laptop, open the photo editor and select <b>Pair controller</b>. Enter its six-digit code here.</p><form><label for="code">Editor code</label><input id="code" type="text" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required><label class="tickOption"><input id="tickSound" type="checkbox"> Audible wheel ticks</label><button class="button primary">'+icon('link',16)+'Pair controller</button></form><p class="error" role="status">'+esc(message)+'</p><a href="#home">Back to workspace</a></section></div>';bindHeader();$('#tickSound').checked=localStorage.getItem('wheelSound')===null?!navigator.vibrate:localStorage.getItem('wheelSound')==='on';const form=$('form');form.onsubmit=async e=>{e.preventDefault();const sound=$('#tickSound').checked;localStorage.setItem('wheelSound',sound?'on':'off');prepareTicks(sound);const code=$('#code').value,v=gen;form.querySelector('button').disabled=true;$('.error').textContent='Connecting…';document.documentElement.requestFullscreen?.().catch(()=>{});try{const r=await api('join',{code});if(v!==gen)return;room={code,...r};seq=0;consoleView();peer=makePeer("controller");peer.start();pump(v)}catch(e){if(v!==gen)return;$('.error').textContent=e.message;form.querySelector('button').disabled=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}}}
 function vibrate(ms=8){navigator.vibrate?.(ms)}
 function consoleView(){app.innerHTML='<div class="console">'+hardware(true)+'</div>';document.body.classList.add('paired');queue=[];packet=null;busy=false;bindDevice()}
-function bindDevice(){app.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>{const k=b.dataset.key;vibrate();const c=controls.find(c=>c[0]===k);if(c?.[2])send(c[2],c[3])});
+function bindDevice(){app.querySelectorAll('button[data-key]').forEach(b=>b.onclick=()=>{const k=b.dataset.key;vibrate();const c=controls.find(c=>c[0]===k);if(c?.[2])send(c[2],c[3])});
  bindSurface($('.wheel'),'wheel');bindSurface($('.pad'),'slide');
 }
 function bindSurface(el,kind){
- let position=0;
+ let position=0,axis=null;
  let finger=null,start,last,moved=false,roll=0,rx=0,ry=0;
  function point(e){
   const rotated=page==='controller'&&matchMedia('(orientation:portrait)').matches;
@@ -314,7 +314,7 @@ function bindSurface(el,kind){
  el.onpointerdown=e=>{
   if(finger!==null||e.button!==0)return;
   finger=e.pointerId;el.setPointerCapture(finger);start=last=point(e);
-  moved=false;rx=ry=0;el.classList.add('pressed');if(kind==='slide'){
+  axis=null;moved=false;rx=ry=0;el.classList.add('pressed');if(kind==='slide'){
    const r=el.getBoundingClientRect(),rotated=page==='controller'&&matchMedia('(orientation:portrait)').matches;
    position=Math.round(1000*clamp(rotated?(e.clientY-r.top)/r.height:(e.clientX-r.left)/r.width,0,1));
    send('preview',position);vibrate(4);
@@ -327,6 +327,8 @@ function bindSurface(el,kind){
   if(!moved&&kind==='slide')send('preview',-1);moved=true;
   const dx=p.x-last.x,dy=p.y-last.y,dt=Math.max(1,p.t-last.t);last=p;
   if(kind==='wheel'){
+   axis??=Math.abs(p.x-start.x)>Math.abs(p.y-start.y)?'horizontal':'vertical';
+   if(axis==='horizontal')return;
    roll+=dy;el.style.setProperty('--roll',(roll%18)+'px');ry+=dy/25;
   }else{
    const gain=e.pressure>0&&e.pressure!==.5?.06+.36*e.pressure:.07+.16*Math.min(1,Math.hypot(dx,dy)/dt);
@@ -339,6 +341,7 @@ function bindSurface(el,kind){
  };
  el.onpointerup=e=>{
   if(e.pointerId!==finger)return;
+  if(kind==='wheel'&&axis==='horizontal'){const dx=point(e).x-start.x;if(Math.abs(dx)>=18)send('navigate',Math.sign(dx))}
   if(kind==='slide'&&!moved)send('absolute',position);
  };
  el.onpointercancel=()=>{if(kind==='slide')send('preview',-1)};
@@ -346,7 +349,7 @@ function bindSurface(el,kind){
  el.onwheel=e=>{e.preventDefault();if(kind==='wheel'){const n=Math.sign(e.deltaY);send('wheel',n);detents(n,el)}else{send('slide',Math.sign(e.deltaX));send('vertical',Math.sign(e.deltaY))}};
 }
 
-function send(k,n){if(page==='editor'){command(k,n);return}if(!n&&!['panel','absolute','preview'].includes(k))return;const tail=queue.at(-1);if(tail&&['wheel','slide','vertical'].includes(k)&&tail[0]===k&&Math.sign(tail[1])===Math.sign(n)&&Math.abs(tail[1]+n)<1000)tail[1]+=n;else queue.push([k,n]);if(!busy){clearTimeout(timer);pump(gen)}}
+function send(k,n){if(page==='editor'){command(k,n);return}if(!n&&!['panel','absolute','preview','stars'].includes(k))return;const tail=queue.at(-1);if(tail&&['wheel','slide','vertical'].includes(k)&&tail[0]===k&&Math.sign(tail[1])===Math.sign(n)&&Math.abs(tail[1]+n)<1000)tail[1]+=n;else queue.push([k,n]);if(!busy){clearTimeout(timer);pump(gen)}}
 async function pump(v){if(v!==gen||!room||busy)return;busy=true;if(!packet)packet=queue.length?{commands:queue.splice(0,80),packet:room.key.slice(0,16)+"-"+String(++seq)}:{commands:[],packet:"heartbeat"};let delay=3000;try{const fast=packet.commands.length&&await peer?.deliver(packet);if(!fast){await api('send',{...room,...packet});lastHeartbeat=Date.now()}else if(Date.now()-lastHeartbeat>3000){lastHeartbeat=Date.now();api('send',{...room,commands:[],packet:'heartbeat'}).catch(()=>{})}if(v!==gen)return;packet=null;delay=queue.length?0:3000}catch(e){if(v!==gen)return;if([403,404].includes(e.status)){room=null;document.body.classList.remove('paired');pairing(e.message);return}delay=480}finally{if(v===gen)busy=false}timer=setTimeout(()=>pump(v),delay)}
 async function route(){photoAbort?.abort();photoVersion++;source=null;inputFrame=null;developer?.terminate();developer=null;renderBusy=false;stopTicks();peer?.close();peer=null;direct=false;const next=location.hash.slice(1)||'home';if(page==='editor'&&room)api('close',room).catch(()=>{});if(page==='controller'&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});clearTimeout(timer);room=null;connected=false;busy=false;modal='';gen++;page=next==='combined'?'editor':next;document.body.classList.remove('paired');window.scrollTo(0,0);if(next==='controller')pairing();else if(page==='editor')editor(next==='combined');else home()}
 document.addEventListener('keydown',e=>{

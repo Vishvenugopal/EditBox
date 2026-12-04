@@ -1,5 +1,5 @@
 export const controls = [
-  ...Array.from({length:5},(_,i)=>[String(i+1), (i+1)+' stars','stars',i+1]),
+  ...Array.from({length:6},(_,i)=>[String(i), i+' stars','stars',i]),
   ['▲','Previous category / apply / page up','context',-1],
   ['▼','Next category / page down','context',1],
   ['+','New preset','newPreset',1], ['●','Copy settings','copy',1], ['■','Paste settings','paste',1],
