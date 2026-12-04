@@ -41,6 +41,7 @@ function guide(){
 async function api(op,body={}){const r=await fetch('/pair/'+op,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok){let m;try{m=(await r.json()).error}catch{}const e=new Error(m||'Connection unavailable. Try again.');e.status=r.status;throw e}return r.json()}
 const groups=adjustments(originalGroups);
 const sliders=groups.flatMap(g=>g[1]);
+const gradingStart=sliders.indexOf('Shadows grading');
 const ratings={};
 let preset=0;
 const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
@@ -67,6 +68,7 @@ function trackColors(name){
 }
 function sliderGroups(){
  return groups.map(([name,fields],index)=>{
+  if(name==='Color grading')return gradingPanel();
   const controls=fields.map(k=>{
    const [min,max]=ranges[k]||[-100,100];
    return '<label class="adjust"><span>'+k+'<output></output></span><input type="range" style="--track:'+trackColors(k)+'" aria-label="'+k+'" data-i="'+sliders.indexOf(k)+'" min="'+min+'" max="'+max+'" value="0"></label>';
@@ -78,7 +80,7 @@ function sliderGroups(){
 function editor(combined=false){
  app.innerHTML='<div class="darkroom"><div class="workspaceBar"><a class="brand" href="#home"><b>EditBox</b></a><span>Sample collection <i>/</i> <strong id="photoName"></strong></span><a class="credits" href="/photos/credits.html" target="_blank" rel="noopener">Credits</a><button class="guide" data-guide>Control guide</button><button class="secondary" id="pair">'+icon('link',15)+' Pair controller</button></div><div class="panes">'+
  '<section class="imagePane" data-pane="0"><div class="imageTitle">'+head('A','Image')+'<span id="viewTag"></span><div class="rating"><span>Rating</span>'+Array.from({length:5},(_,i)=>'<button data-star="'+(i+1)+'" aria-label="Rate '+(i+1)+' stars">☆</button>').join('')+'</div></div><div class="photoStage"><canvas aria-label="Edited photograph"></canvas></div></section>'+
- '<section class="rail editingPane" data-pane="1">'+head('B','Editing')+'<div class="railBody" id="controls">'+sliderGroups()+gradingPanel()+'</div></section>'+
+ '<section class="rail editingPane" data-pane="1">'+head('B','Editing')+'<div class="railBody" id="controls">'+sliderGroups()+'</div></section>'+
  '<section class="rail presetsPane" data-pane="2">'+head('C','Presets')+'<div class="railBody"><div class="groupTitle">Built-in presets</div><div class="looks">'+presets.map(([name,,filter],i)=>'<button data-look="'+i+'"><img alt="" style="filter:'+filter+'"><span>'+name+'</span></button>').join('')+'</div></div><div class="railFoot">'+action('▲','Apply preset')+'</div></section>'+
  '<section class="rail filmPane" data-pane="3">'+head('film','Filmstrip')+'<div class="film">'+catalog.map((p,i)=>'<button data-photo="'+i+'" aria-label="'+esc(p.title)+'"><img loading="lazy" src="'+p.thumb+'" alt=""><small>'+num(i+1)+'</small><span class="thumbStars"></span></button>').join('')+'</div></section></div>'+
  '<div class="developTools"><span id="gestureHint"></span><span id="feedback" role="status"></span><div class="staticKeys">'+['A','B','C','D','E'].map(id=>action(id)).join('')+'</div></div>'+(combined?'<div class="dock">'+hardware(true)+'</div>':'')+'</div>';
@@ -92,7 +94,7 @@ function editor(combined=false){
  app.querySelectorAll('input[type=range]').forEach(el=>{
   bindMouseReset(el,+el.dataset.i);el.onfocus=()=>{panel=1;item=+el.dataset.i;ui()};
   el.oninput=()=>change(sliders[+el.dataset.i],+el.value,false);
- });app.querySelectorAll('[data-grade]').forEach(el=>{bindMouseReset(el,sliders.length+Number(el.dataset.grade));bindGrade(el)});selectPhoto(idx);
+ });app.querySelectorAll('[data-grade]').forEach(el=>{bindMouseReset(el,gradingStart+Number(el.dataset.grade));bindGrade(el)});selectPhoto(idx);
 }
 function press(id){const c=controls.find(c=>c[0]===id);if(c?.[2])command(c[2],c[3])}
 
@@ -144,9 +146,9 @@ function sync(){
   el.nextElementSibling.textContent=sat?angle+'° · '+sat+'%':'Neutral';
  });
  const thumb=$('[data-photo="'+idx+'"]');thumb.querySelector('.thumbStars').textContent='★'.repeat(rating);thumb.setAttribute('aria-label',catalog[idx].title+', '+rating+' stars');
- app.querySelectorAll('input[type=range]').forEach((el,i)=>{const k=sliders[i],n=value(k),output=el.previousElementSibling.querySelector('output'),label=format(k,n);if(+el.value!==n)el.value=n;if(output.textContent!==label)output.textContent=label});
+ app.querySelectorAll('input[type=range]').forEach((el,i)=>{const k=sliders[+el.dataset.i],n=value(k),output=el.previousElementSibling.querySelector('output'),label=format(k,n);if(+el.value!==n)el.value=n;if(output.textContent!==label)output.textContent=label});
 }
-function activeTone(){return tones[item-sliders.length]}
+function activeTone(){return tones[item-gradingStart]}
 function grade(tone,x,y){
  const [nx,ny]=gradePoint(x,y);
  commit({...values(),[tone+' X']:nx,[tone+' Y']:ny},tone+' color grading');
@@ -159,7 +161,7 @@ function resetSelected(){
 }
 function bindGrade(el){
  const tone=tones[+el.dataset.grade];
- const select=()=>{panel=1;item=sliders.length+Number(el.dataset.grade);ui()};
+ const select=()=>{panel=1;item=gradingStart+Number(el.dataset.grade);ui()};
  const move=e=>{
   const box=el.getBoundingClientRect();
   grade(tone,200*(e.clientX-box.left)/box.width-100,200*(e.clientY-box.top)/box.height-100);
@@ -225,7 +227,7 @@ function command(k,n){
  if(k==='context'){
   if(panel===2){if(n<0)command('apply',1);return}
   if(panel===1){
-   const starts=[...groups.map(([,fields])=>sliders.indexOf(fields[0])),sliders.length];
+   const starts=groups.map(([,fields])=>sliders.indexOf(fields[0]));
    const group=starts.findLastIndex(i=>item>=i);
    command('wheel',starts[clamp(group+n,0,starts.length-1)]-item);return;
   }
@@ -246,7 +248,7 @@ function command(k,n){
  if(k==='vertical'){const t=activeTone();if(panel===1&&t)grade(t,value(t+' X'),value(t+' Y')+n);return}
  if(k==='wheel'||k==='slide'){
   if(panel===2){preset=clamp(preset+n,0,presets.length-1);ui();$('[data-look="'+preset+'"]').scrollIntoView({block:'nearest'});return}
-  if(k==='wheel'){item=clamp(item+n,0,sliders.length+tones.length-1);ui();const selected=app.querySelector('.adjust.on,.gradeControl.on');const group=selected.closest('details');if(group)group.open=true;selected.scrollIntoView({block:'nearest'})}
+  if(k==='wheel'){item=clamp(item+n,0,sliders.length-1);ui();const selected=app.querySelector('.adjust.on,.gradeControl.on');const group=selected.closest('details');if(group)group.open=true;selected.scrollIntoView({block:'nearest'})}
   else if(activeTone()){const t=activeTone();grade(t,value(t+' X')+n,value(t+' Y'))}else change(sliders[item],value(sliders[item])+n);
   return;
  }
