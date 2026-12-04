@@ -59,3 +59,25 @@ body:has(.darkroom) header{height:44px;padding:0 17px;background:#171717;border-
 .credits{font-size:11px;color:#acb0b4;text-decoration:underline;text-underline-offset:2px}
 @media(max-width:600px){.darkroom .filmHead{flex-wrap:wrap}}
 .grading{grid-template-columns:1fr}.gradeControl{grid-template-columns:1fr 72px 1fr;align-items:center;padding:5px 8px}.gradeControl output{grid-column:auto}.darkroom .film img{object-fit:contain}
+
+/* Controller faceplate, shared by the dock and the paired touch surface. */
+.device,.device.live{container-type:inline-size;aspect-ratio:3.55;width:100%;height:auto;border:clamp(2px,.4vw,6px) solid #242424;border-radius:1.7% / 6%;background:linear-gradient(155deg,#4a4a49,#393938);box-shadow:inset 0 1px 1px #777,0 3px 6px #0006}
+.device.replica{width:82%}
+.console .device{width:min(100cqw,350cqh)}
+.device .wheel{top:8%;left:7%;width:19%;height:49%;border:solid #111;border-width:.7cqw;border-radius:5% 16% 16% 5% / 4% 45% 45% 4%;background:linear-gradient(90deg,#0008,transparent 20% 80%,#0008),repeating-linear-gradient(0deg,#101010 0 .9cqw,#3d3d3d .9cqw 1.8cqw);background-position:0 0,0 var(--roll,0px)}
+.device .pad{left:49%;top:8%;width:49%;height:47%;background-color:#070707;border:.65cqw solid #171717}
+.device .face,.device .starKey,.device .rocker{display:grid;place-items:center;color:#141414;font:bold 2.25cqw/1 Arial,sans-serif;text-shadow:none}
+.device .face{top:calc(11% + var(--row)*17%);left:calc(29% + var(--col)*10%);width:8.5%;height:14%;border:.35cqw solid #141414}
+.device .face-gray{background:#a39f9e}.device .face-blue{background:#188ae5}.device .face-green{background:#30c349}.device .face-yellow{background:#edda19}.device .face-orange{background:#ec810f}.device .face-red{background:#ce3535}
+.device .starKey{top:54%;left:calc(50% + var(--row)*7.7%);width:7.6%;height:17%;background:#e7ad13;border:.32cqw solid #513a06;clip-path:polygon(0 0,100% 0,85% 50%,85% 100%,50% 87%,15% 100%,15% 50%)}
+.device .rocker{left:calc(.5% + var(--side)*25%);top:12%;width:5%;height:43%;border:none;background:transparent;box-shadow:none;color:#ddd;font-size:3.5cqw}
+.dock{display:grid;place-items:center;background:#191919;padding:7px 12px 10px;border-top:1px solid #444}
+.dock .device{width:min(620px,72vh,100%)}
+.panes{grid-template-columns:minmax(0,1fr) clamp(150px,19vw,290px) clamp(105px,14vw,200px) clamp(88px,9vw,135px)}
+.darkroom .film{display:flex;flex-direction:column;overflow:auto;min-height:0;flex:1;padding:5px;gap:5px}
+.darkroom .film button{width:100%;height:auto;aspect-ratio:1.5}
+.filmPane .railFoot{justify-content:space-between;gap:3px}
+.developTools #gestureHint{margin:0}.staticKeys{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:12px;color:#ccc}
+.adjust{position:relative}.ghost{position:absolute;transform:translate(-50%,-50%);width:13px;height:13px;border:2px solid white;border-radius:50%;background:#849aaf88;pointer-events:none}
+.ghost:before{content:attr(data-value);position:absolute;bottom:13px;left:50%;transform:translateX(-50%);background:#181818;color:white;padding:2px 4px;white-space:nowrap;font:11px monospace}
+@media(max-width:650px){.panes{grid-template-columns:minmax(0,1fr) minmax(0,.85fr) 80px;grid-template-rows:minmax(145px,1fr) minmax(125px,1fr)}.imagePane{grid-column:1/3}.filmPane{grid-column:3;grid-row:1/3}.darkroom{height:calc(100dvh - 44px);min-height:540px}.staticKeys{gap:4px}.dock .device{width:min(100%,58vh)}}

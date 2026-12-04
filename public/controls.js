@@ -1,10 +1,11 @@
 export const controls = [
-  ['1','Previous photo','photo',-1], ['2','Next photo','photo',1],
-  ['3','Undo','undo',1], ['4','Redo','redo',1],
-  ['5','Lower rating','rate',-1], ['6','Raise rating','rate',1],
-  ['A','Image','panel',0,'green'], ['B','Editing','panel',1,'yellow'],
-  ['C','Presets','panel',2,'orange'], ['D','Compare original','before',1,'red'],
-  ['E','Unassigned',null,0,'blue'], ['F','Apply preset','apply',1,'purple']
+  ...Array.from({length:5},(_,i)=>[String(i+1), (i+1)+' stars','stars',i+1]),
+  ['▲','Previous category / apply / page up','context',-1],
+  ['▼','Next category / page down','context',1],
+  ['+','New preset','newPreset',1], ['●','Copy settings','copy',1], ['■','Paste settings','paste',1],
+  ['A','Previous photo','photo',-1,'blue'], ['B','Next photo','photo',1,'green'],
+  ['C','Compare original','before',1,'yellow'], ['D','Undo','undo',1,'orange'], ['E','Redo','redo',1,'red'],
+  ['‹','Previous panel','navigate',-1], ['›','Next panel','navigate',1]
 ];
 export const groups = [
   ['Light',['Exposure','Contrast','Highlights','Shadows']],

@@ -18,12 +18,13 @@ function cap(id){
  return '<kbd class="cap '+color+'">'+id+'</kbd>';
 }
 function hardware(live=false){
- const keys=controls.map(([id,label],i)=>{
-  const col=i<6?i%2:2+(i-6)%2, row=Math.floor((i%6)/2);
-  const attrs='class="key face face-'+(controls[i][4]||'gray')+'" style="--col:'+col+';--row:'+row+'"';
-  return live?'<button '+attrs+' data-key="'+id+'" aria-label="'+id+' · '+label+'">'+id+'</button>':'<i '+attrs+'>'+id+'</i>';
+ const tag=live?'button':'i';
+ const keys=controls.map(([id,label,,,color],i)=>{
+  const type=i<5?'starKey':i<15?'face':'rocker';
+  const position='--row:'+i%5+';--col:'+(i>=10?1:0)+';--side:'+(i===16?1:0);
+  return '<'+tag+' class="key '+type+' face-'+(color||'gray')+'" style="'+position+'" data-key="'+id+'" aria-label="'+label+'" title="'+label+'">'+id+'</'+tag+'>';
  }).join('');
- return '<div class="device '+(live?'live':'replica')+'"><span class="vmark">⌃<br>⌄</span><div class="wheel" aria-label="Selection wheel"></div>'+keys+'<div class="pad" aria-label="Adjustment touch surface"></div><span class="hmark">‹ ›</span></div>';
+ return '<div class="device '+(live?'live':'replica')+'"><div class="wheel" aria-label="Selection wheel"></div>'+keys+'<div class="pad" aria-label="Adjustment surface"></div></div>';
 }
 
 function monitor(){return '<div class="monitor"><div class="mscreen"><div class="mphoto"></div><div class="mtools">'+Array(7).fill('<i></i>').join('')+'</div><div class="mfilm">'+catalog.slice(0,7).map(p=>'<img src="'+p.thumb+'" alt="">').join('')+'</div></div><div class="stand"></div></div>'}
@@ -33,7 +34,7 @@ function home(){const cards=[['editor','Photo editor','Edit your photos on a lap
 function bindHeader(){if($('[data-guide]'))$('[data-guide]').onclick=guide}
 function dialog(title,body){modalReturn=document.activeElement;modal=title;const d=document.createElement('dialog');d.innerHTML='<div class="dialoghead"><h2>'+title+'</h2><button class="icon" aria-label="Close">'+icon('close')+'</button></div>'+body;app.append(d);d.querySelector('button').onclick=()=>d.close();d.onclose=()=>{modal='';d.remove();modalReturn?.focus()};d.showModal();return d}
 function guide(){
- dialog('Control guide','<div class="keymap">'+controls.map(([id,label])=>'<div>'+cap(id)+label+'</div>').join('')+'</div><p>The keyboard uses the same numbers and letters as the controller. Use 1 and 2 to change photos from any panel.</p><p>In Editing, roll the wheel to select a slider or a color wheel. Swipe horizontally for sliders or in any direction to grade shadows, midtones, and highlights. Double-tap the pad or double-click the editing control to reset it. In Presets, roll to highlight a look and press F to apply it. In Image, roll to browse photos or swipe to change the rating.</p>');
+ dialog('Control guide','<div class="keymap">'+controls.map(([id,label])=>'<div>'+cap(id)+label+'</div>').join('')+'</div><p>Use the wheel side buttons or keyboard left and right arrows to switch panels. Roll to browse. In Editing, hold the pad to preview an exact setting and release to apply. Drag for relative adjustments. Double-click a software control to reset it.</p>');
 }
 
 async function api(op,body={}){const r=await fetch('/pair/'+op,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok){let m;try{m=(await r.json()).error}catch{}const e=new Error(m||'Connection unavailable. Try again.');e.status=r.status;throw e}return r.json()}
@@ -47,7 +48,7 @@ function action(id,label){
  return '<button class="mapped" data-act="'+id+'" aria-label="'+c[1]+' ('+id+')" title="'+c[1]+' · '+id+'">'+cap(id)+(label||c[1])+'</button>';
 }
 function head(id,title){
- return '<button class="railTitle" data-act="'+id+'">'+cap(id)+'<strong>'+title+'</strong></button>';
+ return '<button class="railTitle" data-focus="'+id+'"><strong>'+title+'</strong></button>';
 }
 function sliderGroups(){
  return groups.map(([name,fields],index)=>{
@@ -61,13 +62,16 @@ function sliderGroups(){
 
 function editor(){
  app.innerHTML=topbar('Develop')+'<div class="darkroom"><div class="workspaceBar"><span>Sample collection <i>/</i> <strong id="photoName"></strong> <a id="rawOriginal" target="_blank" rel="noopener noreferrer">Original RAW ↗</a></span><button class="secondary" id="pair">'+icon('link',15)+' Pair controller</button></div><div class="panes">'+
- '<section class="imagePane" data-pane="0"><div class="imageTitle">'+head('A','Image')+'<span id="viewTag"></span></div><div class="photoStage"><canvas aria-label="Edited photograph"></canvas></div><div class="imageFoot">'+action('D','Compare')+'<div class="rating"><span>Rating</span>'+Array.from({length:5},(_,i)=>'<button data-star="'+(i+1)+'" aria-label="Rate '+(i+1)+' stars">☆</button>').join('')+'</div><div class="rateKeys">'+action('5','−')+action('6','+')+'</div></div></section>'+
- '<section class="rail editingPane" data-pane="1">'+head('B','Editing')+'<div class="railBody" id="controls">'+sliderGroups()+gradingPanel()+'</div><div class="railFoot resetHint"><span title="Double-click the slider or color wheel with a mouse.">Double-tap pad / double-click control to reset</span></div></section>'+
- '<section class="rail presetsPane" data-pane="2">'+head('C','Presets')+'<div class="railBody"><div class="groupTitle">Built-in presets</div><div class="looks">'+presets.map(([name,,filter],i)=>'<button data-look="'+i+'"><img alt="" style="filter:'+filter+'"><span>'+name+'</span></button>').join('')+'</div></div><div class="railFoot">'+action('F')+'</div></section></div>'+
- '<div class="developTools">'+action('3')+action('4')+'<span id="feedback" role="status"></span><span id="gestureHint"></span></div><div class="filmHead">'+icon('layers',15)+'<b>Filmstrip</b><span id="position"></span><a class="credits" href="/photos/credits.html" target="_blank" rel="noopener">Photo credits</a><div class="filmNav">'+action('1','‹ Previous photo')+action('2','Next photo ›')+'</div></div><div class="film">'+catalog.map((p,i)=>'<button data-photo="'+i+'" aria-label="'+esc(p.title)+'"><img loading="lazy" src="'+p.thumb+'" alt=""><small>'+num(i+1)+'</small><span class="thumbStars"></span></button>').join('')+'</div></div>';
+ '<section class="imagePane" data-pane="0"><div class="imageTitle">'+head('A','Image')+'<span id="viewTag"></span></div><div class="photoStage"><canvas aria-label="Edited photograph"></canvas></div><div class="imageFoot">'+action('C','Compare')+'<div class="rating"><span>Rating</span>'+Array.from({length:5},(_,i)=>'<button data-star="'+(i+1)+'" aria-label="Rate '+(i+1)+' stars">☆</button>').join('')+'</div></div></section>'+
+ '<section class="rail editingPane" data-pane="1">'+head('B','Editing')+'<div class="railBody" id="controls">'+sliderGroups()+gradingPanel()+'</div><div class="railFoot resetHint"><span title="Double-click the slider or color wheel with a mouse.">Double-click a control to reset</span></div></section>'+
+ '<section class="rail presetsPane" data-pane="2">'+head('C','Presets')+'<div class="railBody"><div class="groupTitle">Built-in presets</div><div class="looks">'+presets.map(([name,,filter],i)=>'<button data-look="'+i+'"><img alt="" style="filter:'+filter+'"><span>'+name+'</span></button>').join('')+'</div></div><div class="railFoot">'+action('▲','Apply preset')+'</div></section>'+
+ '<section class="rail filmPane" data-pane="3">'+head('film','Filmstrip')+'<div class="film">'+catalog.map((p,i)=>'<button data-photo="'+i+'" aria-label="'+esc(p.title)+'"><img loading="lazy" src="'+p.thumb+'" alt=""><small>'+num(i+1)+'</small><span class="thumbStars"></span></button>').join('')+'</div><div class="railFoot"><span id="position"></span> <a class="credits" href="/photos/credits.html" target="_blank" rel="noopener">Credits</a></div></section></div>'+
+ '<div class="developTools"><span id="gestureHint"></span><span id="feedback" role="status"></span><div class="staticKeys">'+['A','B','D','E'].map(id=>action(id)).join('')+'<span>1–5 ★</span></div></div><div class="dock">'+hardware(true)+'</div></div>';
+ bindDevice();
+ app.querySelectorAll('[data-focus]').forEach(b=>b.onclick=()=>command('panel',+b.closest('[data-pane]').dataset.pane));
  bindHeader();$('#pair').onclick=pairDialog;
- app.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>press(b.dataset.act));
- app.querySelectorAll('[data-photo]').forEach(b=>b.onclick=()=>selectPhoto(+b.dataset.photo));
+ app.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>b.dataset.act==='▲'?command('apply',1):press(b.dataset.act));
+ app.querySelectorAll('[data-photo]').forEach(b=>b.onclick=()=>{panel=3;selectPhoto(+b.dataset.photo)});
  app.querySelectorAll('[data-star]').forEach(b=>b.onclick=()=>rate(+b.dataset.star));
  app.querySelectorAll('[data-look]').forEach(b=>b.onclick=()=>{panel=2;preset=+b.dataset.look;command('apply',1)});
  app.querySelectorAll('input[type=range]').forEach(el=>{
@@ -107,7 +111,7 @@ function ui(){
  app.querySelectorAll('[data-pane]').forEach(p=>p.classList.toggle('focused',+p.dataset.pane===panel));
  app.querySelectorAll('.adjust,.gradeControl').forEach((l,i)=>l.classList.toggle('on',panel===1&&i===item));
  app.querySelectorAll('[data-look]').forEach((b,i)=>{b.classList.toggle('chosen',i===preset);b.setAttribute('aria-pressed',i===preset)});
- $('#gestureHint').textContent=['Wheel · Browse photos    /    Surface · Rate',activeTone()?'Surface · Move in any direction':'Surface · Slide left / right','Wheel · Select preset    /    F · Apply'][panel];
+ $('#gestureHint').textContent=['Wheel · Browse photos','▲ ▼ Categories · Hold to position / drag to adjust','▲ Apply · + New preset','▲ ▼ Jump by visible photos'][panel];
  sync();
 }
 function sync(){
@@ -116,8 +120,8 @@ function sync(){
  $('#photoName').textContent=catalog[idx].title;
  $('#position').textContent=num(idx+1)+' / '+catalog.length;
  const rating=ratings[idx]||0;
- for(const [key,disabled] of [['1',idx===0],['2',idx===catalog.length-1],['3',!history.length],['4',!future.length],['5',rating===0],['6',rating===5]])$('[data-act="'+key+'"]').disabled=disabled;
- $('[data-act="D"]').setAttribute('aria-pressed',original);
+ for(const [key,disabled] of [['A',idx===0],['B',idx===catalog.length-1],['D',!history.length],['E',!future.length]])$('[data-act="'+key+'"]').disabled=disabled;
+ $('[data-act="C"]').setAttribute('aria-pressed',original);
  app.querySelectorAll('[data-star]').forEach((b,i)=>{b.textContent=i<rating?'★':'☆';b.setAttribute('aria-pressed',i<rating)});
  app.querySelectorAll('[data-grade]').forEach((el,i)=>{
   const tone=tones[i],x=value(tone+' X'),y=value(tone+' Y');
@@ -186,11 +190,45 @@ function commit(next,label){
 function change(k,n,notify=true){
  const [min,max]=ranges[k]||[-100,100];n=clamp(n,min,max);commit({...values(),[k]:n},k);if(notify)say(k+' '+format(k,n));
 }
+let clipboard=null,ghost=null;
+function clearGhost(){ghost?.remove();ghost=null}
 function command(k,n){
  if(page!=='editor')return;
- if(k==='panel'){panel=clamp(n,0,2);ui();return}
- if(k==='photo'||k==='wheel'&&panel===0){const target=clamp(idx+n,0,catalog.length-1);if(target!==idx)selectPhoto(target);return}
- if(k==='rate'||k==='slide'&&panel===0){rate((ratings[idx]||0)+n);return}
+ if(k!=='absolute')clearGhost();
+ if(k==='navigate')return command('panel',panel+n);
+ if(k==='stars'){rate(n);return}
+ if(k==='preview'||k==='absolute'){
+  if(panel!==1||activeTone()||n<0)return;
+  const input=$('[data-i="'+item+'"]'),min=+input.min,max=+input.max;
+  const target=Math.round(min+(max-min)*n/1000);
+  if(k==='absolute'){if(ghost){clearGhost();change(sliders[item],target)}return}
+  ghost=document.createElement('i');ghost.className='ghost';ghost.style.left=(input.offsetLeft+input.clientWidth*(target-min)/(max-min))+'px';
+  ghost.style.top=(input.offsetTop+input.clientHeight/2)+'px';
+  ghost.dataset.value=format(sliders[item],target);input.parentElement.append(ghost);return;
+ }
+ if(k==='copy'&&panel===1){clipboard={...values()};say('Settings copied');return}
+ if(k==='paste'&&panel===1&&clipboard){commit({...clipboard},'Paste settings');return}
+ if(k==='context'){
+  if(panel===2){if(n<0)command('apply',1);return}
+  if(panel===1){
+   const starts=[...groups.map(([,fields])=>sliders.indexOf(fields[0])),sliders.length];
+   const group=starts.findLastIndex(i=>item>=i);
+   command('wheel',starts[clamp(group+n,0,starts.length-1)]-item);return;
+  }
+  const strip=$('.film'),buttons=[...strip.children];
+  const visible=buttons.filter(b=>b.offsetTop>=strip.scrollTop&&b.offsetTop+b.offsetHeight<=strip.scrollTop+strip.clientHeight);
+  const edge=Number((n<0?visible[0]:visible.at(-1))?.dataset.photo??idx);
+  selectPhoto(clamp(edge===idx?idx+n*Math.max(1,visible.length):edge,0,catalog.length-1));return;
+ }
+ if(k==='newPreset'&&panel===2){
+  const name='Custom '+(presets.length-6);presets.push([name,{...values()},'none']);preset=presets.length-1;
+  const b=document.createElement('button');b.dataset.look=preset;b.innerHTML='<img alt=""><span>'+name+'</span>';b.firstChild.src=catalog[idx].thumb;
+  b.onclick=()=>{panel=2;preset=+b.dataset.look;command('apply',1)};$('.looks').append(b);ui();b.scrollIntoView({block:'nearest'});say('Saved '+name);return;
+ }
+ if(k==='panel'){panel=clamp(n,0,3);ui();return}
+ if(k==='photo'||k==='wheel'&&(panel===0||panel===3)){const target=clamp(idx+n,0,catalog.length-1);if(target!==idx)selectPhoto(target);return}
+ if(k==='slide'&&(panel===0||panel===3))return;
+ if(k==='rate'){rate((ratings[idx]||0)+n);return}
  if(k==='vertical'){const t=activeTone();if(panel===1&&t)grade(t,value(t+' X'),value(t+' Y')+n);return}
  if(k==='wheel'||k==='slide'){
   if(panel===2){preset=clamp(preset+n,0,presets.length-1);ui();$('[data-look="'+preset+'"]').scrollIntoView({block:'nearest'});return}
@@ -245,7 +283,7 @@ function selectPhoto(i){
  app.querySelectorAll('[data-look] img').forEach(img=>img.src=photo.thumb);
  $('#feedback').textContent='';app.querySelectorAll('[data-photo]').forEach((b,j)=>b.classList.toggle('on',j===i));
  const b=$('[data-photo="'+i+'"]'),strip=$('.film');
- if(b.offsetLeft<strip.scrollLeft||b.offsetLeft+b.offsetWidth>strip.scrollLeft+strip.clientWidth)strip.scrollLeft=b.offsetLeft-strip.clientWidth/2;
+ if(b.offsetTop<strip.scrollTop)strip.scrollTop=b.offsetTop;else if(b.offsetTop+b.offsetHeight>strip.scrollTop+strip.clientHeight)strip.scrollTop=b.offsetTop+b.offsetHeight-strip.clientHeight;
  const link=$('#rawOriginal');link.href=photo.raw;link.title=photo.camera||'Original camera file';
  ui();
  const signal=photoAbort.signal;
@@ -262,31 +300,37 @@ function selectPhoto(i){
 
 function pairing(message=''){app.innerHTML=topbar('Touch controller')+'<div class="pairPage"><section><div class="pairArt" aria-hidden="true">'+hardware()+'</div><small class="eyebrow">TOUCH CONTROLLER</small><h1>Pair with your editor.</h1><p>On the laptop, open the photo editor and select <b>Pair controller</b>. Enter its six-digit code here.</p><form><label for="code">Editor code</label><input id="code" type="text" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required><label class="tickOption"><input id="tickSound" type="checkbox"> Audible wheel ticks</label><button class="button primary">'+icon('link',16)+'Pair controller</button></form><p class="error" role="status">'+esc(message)+'</p><a href="#home">Back to workspace</a></section></div>';bindHeader();$('#tickSound').checked=localStorage.getItem('wheelSound')===null?!navigator.vibrate:localStorage.getItem('wheelSound')==='on';const form=$('form');form.onsubmit=async e=>{e.preventDefault();const sound=$('#tickSound').checked;localStorage.setItem('wheelSound',sound?'on':'off');prepareTicks(sound);const code=$('#code').value,v=gen;form.querySelector('button').disabled=true;$('.error').textContent='Connecting…';document.documentElement.requestFullscreen?.().catch(()=>{});try{const r=await api('join',{code});if(v!==gen)return;room={code,...r};seq=0;consoleView();peer=makePeer("controller");peer.start();pump(v)}catch(e){if(v!==gen)return;$('.error').textContent=e.message;form.querySelector('button').disabled=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}}}
 function vibrate(ms=8){navigator.vibrate?.(ms)}
-function consoleView(){app.innerHTML='<div class="console">'+hardware(true)+'</div>';document.body.classList.add('paired');queue=[];packet=null;busy=false;app.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>{const k=b.dataset.key;vibrate();const c=controls.find(c=>c[0]===k);if(c?.[2])send(c[2],c[3])});
+function consoleView(){app.innerHTML='<div class="console">'+hardware(true)+'</div>';document.body.classList.add('paired');queue=[];packet=null;busy=false;bindDevice()}
+function bindDevice(){app.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>{const k=b.dataset.key;vibrate();const c=controls.find(c=>c[0]===k);if(c?.[2])send(c[2],c[3])});
  bindSurface($('.wheel'),'wheel');bindSurface($('.pad'),'slide');
 }
 function bindSurface(el,kind){
- let finger=null,start,last,previousTap=null,moved=false,roll=0,rx=0,ry=0;
+ let position=0;
+ let finger=null,start,last,moved=false,roll=0,rx=0,ry=0;
  function point(e){
-  const rotated=matchMedia('(orientation:portrait)').matches;
+  const rotated=page==='controller'&&matchMedia('(orientation:portrait)').matches;
   return {x:rotated?e.clientY:e.clientX,y:rotated?-e.clientX:e.clientY,t:e.timeStamp};
  }
  el.onpointerdown=e=>{
   if(finger!==null||e.button!==0)return;
   finger=e.pointerId;el.setPointerCapture(finger);start=last=point(e);
-  moved=false;rx=ry=0;el.classList.add('pressed');if(kind!=='wheel')vibrate(4);
+  moved=false;rx=ry=0;el.classList.add('pressed');if(kind==='slide'){
+   const r=el.getBoundingClientRect(),rotated=page==='controller'&&matchMedia('(orientation:portrait)').matches;
+   position=Math.round(1000*clamp(rotated?(e.clientY-r.top)/r.height:(e.clientX-r.left)/r.width,0,1));
+   send('preview',position);vibrate(4);
+  }
  };
  el.onpointermove=e=>{
   if(e.pointerId!==finger)return;
   const p=point(e);
   if(!moved&&Math.hypot(p.x-start.x,p.y-start.y)<6)return;
-  moved=true;previousTap=null;
+  if(!moved&&kind==='slide')send('preview',-1);moved=true;
   const dx=p.x-last.x,dy=p.y-last.y,dt=Math.max(1,p.t-last.t);last=p;
   if(kind==='wheel'){
    roll+=dy;el.style.setProperty('--roll',(roll%18)+'px');ry+=dy/25;
   }else{
    const gain=e.pressure>0&&e.pressure!==.5?.06+.36*e.pressure:.07+.16*Math.min(1,Math.hypot(dx,dy)/dt);
-   rx+=dx*gain;ry+=dy*gain;
+   rx+=dx*gain*2.5;ry+=dy*gain*2.5;
   }
   const nx=Math.trunc(rx),ny=Math.trunc(ry);rx-=nx;ry-=ny;
   if(nx)send('slide',nx);
@@ -295,27 +339,22 @@ function bindSurface(el,kind){
  };
  el.onpointerup=e=>{
   if(e.pointerId!==finger)return;
-  const p=point(e);
-  if(kind==='slide'&&!moved&&p.t-start.t<300&&Math.hypot(p.x-start.x,p.y-start.y)<8){
-   if(previousTap&&p.t-previousTap.t<350&&Math.hypot(p.x-previousTap.x,p.y-previousTap.y)<24){
-    send('reset',1);previousTap=null;vibrate();
-   }else previousTap=p;
-  }else previousTap=null;
+  if(kind==='slide'&&!moved)send('absolute',position);
  };
- el.onpointercancel=()=>{previousTap=null};
+ el.onpointercancel=()=>{if(kind==='slide')send('preview',-1)};
  el.onlostpointercapture=()=>{finger=null;el.classList.remove('pressed')};
  el.onwheel=e=>{e.preventDefault();if(kind==='wheel'){const n=Math.sign(e.deltaY);send('wheel',n);detents(n,el)}else{send('slide',Math.sign(e.deltaX));send('vertical',Math.sign(e.deltaY))}};
 }
 
-function send(k,n){if(!n&&k!=='panel')return;const tail=queue.at(-1);if(tail&&['wheel','slide','vertical'].includes(k)&&tail[0]===k&&Math.sign(tail[1])===Math.sign(n)&&Math.abs(tail[1]+n)<1000)tail[1]+=n;else queue.push([k,n]);if(!busy){clearTimeout(timer);pump(gen)}}
+function send(k,n){if(page==='editor'){command(k,n);return}if(!n&&!['panel','absolute','preview'].includes(k))return;const tail=queue.at(-1);if(tail&&['wheel','slide','vertical'].includes(k)&&tail[0]===k&&Math.sign(tail[1])===Math.sign(n)&&Math.abs(tail[1]+n)<1000)tail[1]+=n;else queue.push([k,n]);if(!busy){clearTimeout(timer);pump(gen)}}
 async function pump(v){if(v!==gen||!room||busy)return;busy=true;if(!packet)packet=queue.length?{commands:queue.splice(0,80),packet:room.key.slice(0,16)+"-"+String(++seq)}:{commands:[],packet:"heartbeat"};let delay=3000;try{const fast=packet.commands.length&&await peer?.deliver(packet);if(!fast){await api('send',{...room,...packet});lastHeartbeat=Date.now()}else if(Date.now()-lastHeartbeat>3000){lastHeartbeat=Date.now();api('send',{...room,commands:[],packet:'heartbeat'}).catch(()=>{})}if(v!==gen)return;packet=null;delay=queue.length?0:3000}catch(e){if(v!==gen)return;if([403,404].includes(e.status)){room=null;document.body.classList.remove('paired');pairing(e.message);return}delay=480}finally{if(v===gen)busy=false}timer=setTimeout(()=>pump(v),delay)}
 async function route(){photoAbort?.abort();photoVersion++;source=null;inputFrame=null;developer?.terminate();developer=null;renderBusy=false;stopTicks();peer?.close();peer=null;direct=false;const next=location.hash.slice(1)||'home';if(page==='editor'&&room)api('close',room).catch(()=>{});if(page==='controller'&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});clearTimeout(timer);room=null;connected=false;busy=false;modal='';gen++;page=next;document.body.classList.remove('paired');window.scrollTo(0,0);if(next==='controller')pairing();else if(next==='editor')editor();else home()}
 document.addEventListener('keydown',e=>{
  if(page!=='editor'||modal||e.altKey)return;
  const k=e.key.toUpperCase();
- if(e.ctrlKey||e.metaKey){if(!['Z','Y'].includes(k))return;e.preventDefault();press(k==='Y'||e.shiftKey?'4':'3');return}
+ if(e.ctrlKey||e.metaKey){if(!['Z','Y'].includes(k))return;e.preventDefault();press(k==='Y'||e.shiftKey?'E':'D');return}
  if(controls.some(c=>c[0]===k)){e.preventDefault();press(k);return}
- const arrows={ARROWUP:['wheel',-1],ARROWDOWN:['wheel',1],ARROWLEFT:['slide',-1],ARROWRIGHT:['slide',1]};
+ const arrows={ARROWUP:['wheel',-1],ARROWDOWN:['wheel',1],ARROWLEFT:['navigate',-1],ARROWRIGHT:['navigate',1]};
  if(arrows[k]){e.preventDefault();command(...arrows[k])}
 });
 try{catalog=await (await fetch('/photos/raw-catalog.json',{cache:'no-cache'})).json();await route();addEventListener('hashchange',route)}catch{app.textContent='The sample collection could not load. Reload the page to try again.'}
