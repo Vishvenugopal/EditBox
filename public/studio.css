@@ -85,7 +85,7 @@ body:has(.darkroom) header{height:44px;padding:0 17px;background:#171717;border-
 .art2{position:relative;overflow:hidden}.art2 .monitor{transform:translateY(-12%) scale(.8)}.art2 .device{position:absolute;bottom:9%;width:57%;transform:none}
 @media(orientation:portrait) and (min-width:651px){.dock .device{width:min(94%,920px)}}
 .darkroom{height:100dvh}.workspaceBar .guide{margin-left:auto}.workspaceBar #pair{margin-left:0}
-.imageTitle{display:flex;align-items:center;gap:6px}.imageTitle .railTitle{width:auto}.imageTitle #viewTag{position:static}.imageTitle .rating{margin-left:auto;white-space:nowrap;gap:1px}.imageTitle .rating>span{display:inline}
+.imageTitle{display:flex;align-items:center;gap:6px}.imageTitle .railTitle{width:auto}.imageTitle #viewTag{position:static}.imageTitle .rating{margin-left:auto;margin-inline-end:clamp(8px,1vw,18px);white-space:nowrap;gap:1px}.imageTitle .rating>span{display:inline}
 .device .wheel{border-radius:0}.device .rocker{pointer-events:none}.device .starKey{left:calc(49% + var(--row)*8%);width:8%}
 #feedback{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
 .workspaceBar{justify-content:flex-start;gap:clamp(10px,1.3vw,24px)}.workspaceBar .credits{margin-left:auto}.workspaceBar .guide{margin-left:0}.workspaceBar>a,.workspaceBar>button{flex-shrink:0}
