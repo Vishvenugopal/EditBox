@@ -519,13 +519,25 @@ dialog,
   background: linear-gradient(180deg, #c45754, #aa423f);
   color: #ffffff;
 }
+.device .starKey {
+  background: #121415;
+  color: #211906;
+  filter: drop-shadow(0 .22cqw .25cqw rgb(0 0 0 / 45%));
+}
+.device .starKey::before {
+  inset: .45cqw;
+  background: linear-gradient(180deg, #f3cd59, #d9a724);
+  box-shadow: inset 0 .2cqw 0 rgb(255 255 255 / 38%), inset 0 -.2cqw 0 rgb(0 0 0 / 25%);
+}
 .device .rocker {
-  border: .32cqw solid #111314;
-  border-radius: .55cqw;
-  background: linear-gradient(180deg, #2b2e31, #222528);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 1px 1px rgb(0 0 0 / 45%);
-  color: #d7dce0;
-  font-size: 2.4cqw;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #141618;
+  font-size: 3.6cqw;
+  font-weight: 800;
+  text-shadow: 0 .15cqw .05cqw rgb(255 255 255 / 22%), 0 -.08cqw 0 rgb(0 0 0 / 50%);
 }
 .live .key:active {
   filter: brightness(1.08);
