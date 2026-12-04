@@ -48,25 +48,39 @@ function action(id,label){
  const c=controls.find(c=>c[0]===id);
  return '<button class="mapped" data-act="'+id+'" aria-label="'+c[1]+' ('+id+')" title="'+c[1]+' · '+id+'">'+cap(id)+(label||c[1])+'</button>';
 }
+const wheelIcon='<span class="wheelIcon" aria-hidden="true">‹<i></i>›</span>';
 function head(id,title){
- return '<button class="railTitle" data-focus="'+id+'"><strong>'+title+'</strong></button>';
+ return '<button class="railTitle" data-focus="'+id+'"><strong>'+title+'</strong>'+wheelIcon+'</button>';
+}
+function trackColors(name){
+ const hues={Red:0,Orange:30,Yellow:60,Green:120,Aqua:180,Blue:240,Purple:275,Magenta:315};
+ const [color,kind]=name.split(' '),h=hues[color];
+ if(h!==undefined){
+  if(kind==='hue')return [h-30,h,h+30].map(v=>'hsl('+v+' 78% 52%)').join(',');
+  if(kind==='saturation')return '#888,hsl('+h+' 85% 52%)';
+  return 'hsl('+h+' 60% 16%),hsl('+h+' 70% 52%),hsl('+h+' 65% 86%)';
+ }
+ if(name==='Warmth')return '#526bd3,#86847c,#e9b651';
+ if(name==='Tint')return '#66ac63,#858385,#c16cb6';
+ if(['Saturation','Vibrance'].includes(name))return '#777,#a8996c,#75ab85,#629bb5,#a66cb4,#cf6964';
+ return '#393a3b,#999b9d';
 }
 function sliderGroups(){
  return groups.map(([name,fields],index)=>{
   const controls=fields.map(k=>{
    const [min,max]=ranges[k]||[-100,100];
-   return '<label class="adjust"><span>'+k+'<output></output></span><input type="range" aria-label="'+k+'" data-i="'+sliders.indexOf(k)+'" min="'+min+'" max="'+max+'" value="0"></label>';
+   return '<label class="adjust"><span>'+k+'<output></output></span><input type="range" style="--track:'+trackColors(k)+'" aria-label="'+k+'" data-i="'+sliders.indexOf(k)+'" min="'+min+'" max="'+max+'" value="0"></label>';
   }).join('');
   return '<details class="sliderGroup" '+'open'+'><summary class="groupTitle">'+name+'</summary>'+controls+'</details>';
  }).join('');
 }
 
 function editor(combined=false){
- app.innerHTML='<div class="darkroom"><div class="workspaceBar"><a class="brand" href="#home"><b>EditBox</b></a><span>Sample collection <i>/</i> <strong id="photoName"></strong></span><button class="guide" data-guide>Control guide</button><button class="secondary" id="pair">'+icon('link',15)+' Pair controller</button></div><div class="panes">'+
+ app.innerHTML='<div class="darkroom"><div class="workspaceBar"><a class="brand" href="#home"><b>EditBox</b></a><span>Sample collection <i>/</i> <strong id="photoName"></strong></span><a class="credits" href="/photos/credits.html" target="_blank" rel="noopener">Credits</a><button class="guide" data-guide>Control guide</button><button class="secondary" id="pair">'+icon('link',15)+' Pair controller</button></div><div class="panes">'+
  '<section class="imagePane" data-pane="0"><div class="imageTitle">'+head('A','Image')+'<span id="viewTag"></span><div class="rating"><span>Rating</span>'+Array.from({length:5},(_,i)=>'<button data-star="'+(i+1)+'" aria-label="Rate '+(i+1)+' stars">☆</button>').join('')+'</div></div><div class="photoStage"><canvas aria-label="Edited photograph"></canvas></div></section>'+
- '<section class="rail editingPane" data-pane="1">'+head('B','Editing')+'<div class="railBody" id="controls">'+sliderGroups()+gradingPanel()+'</div><div class="railFoot resetHint"><span title="Double-click the slider or color wheel with a mouse.">Double-click a control to reset</span></div></section>'+
+ '<section class="rail editingPane" data-pane="1">'+head('B','Editing')+'<div class="railBody" id="controls">'+sliderGroups()+gradingPanel()+'</div></section>'+
  '<section class="rail presetsPane" data-pane="2">'+head('C','Presets')+'<div class="railBody"><div class="groupTitle">Built-in presets</div><div class="looks">'+presets.map(([name,,filter],i)=>'<button data-look="'+i+'"><img alt="" style="filter:'+filter+'"><span>'+name+'</span></button>').join('')+'</div></div><div class="railFoot">'+action('▲','Apply preset')+'</div></section>'+
- '<section class="rail filmPane" data-pane="3">'+head('film','Filmstrip')+'<div class="film">'+catalog.map((p,i)=>'<button data-photo="'+i+'" aria-label="'+esc(p.title)+'"><img loading="lazy" src="'+p.thumb+'" alt=""><small>'+num(i+1)+'</small><span class="thumbStars"></span></button>').join('')+'</div><div class="railFoot"><span id="position"></span> <a class="credits" href="/photos/credits.html" target="_blank" rel="noopener">Credits</a></div></section></div>'+
+ '<section class="rail filmPane" data-pane="3">'+head('film','Filmstrip')+'<div class="film">'+catalog.map((p,i)=>'<button data-photo="'+i+'" aria-label="'+esc(p.title)+'"><img loading="lazy" src="'+p.thumb+'" alt=""><small>'+num(i+1)+'</small><span class="thumbStars"></span></button>').join('')+'</div></section></div>'+
  '<div class="developTools"><span id="gestureHint"></span><span id="feedback" role="status"></span><div class="staticKeys">'+['A','B','C','D','E'].map(id=>action(id)).join('')+'</div></div>'+(combined?'<div class="dock">'+hardware(true)+'</div>':'')+'</div>';
  if(combined)bindDevice();
  app.querySelectorAll('[data-focus]').forEach(b=>b.onclick=()=>command('panel',+b.closest('[data-pane]').dataset.pane));
@@ -112,14 +126,13 @@ function ui(){
  app.querySelectorAll('[data-pane]').forEach(p=>p.classList.toggle('focused',+p.dataset.pane===panel));
  app.querySelectorAll('.adjust,.gradeControl').forEach((l,i)=>l.classList.toggle('on',panel===1&&i===item));
  app.querySelectorAll('[data-look]').forEach((b,i)=>{b.classList.toggle('chosen',i===preset);b.setAttribute('aria-pressed',i===preset)});
- $('#gestureHint').textContent=['Wheel · Browse photos','▲ ▼ Categories · Hold to position / drag to adjust','▲ Apply · + New preset','▲ ▼ Jump by visible photos'][panel];
+ $('#gestureHint').innerHTML=[wheelIcon+' Browse photos',cap('▲')+cap('▼')+' Categories',cap('▲')+' Apply '+cap('+')+' New preset',cap('▲')+cap('▼')+' Jump by visible photos'][panel];
  sync();
 }
 function sync(){
  if(page!=='editor')return;
  $('#viewTag').textContent=original?'Original':'Edited';
  $('#photoName').textContent=catalog[idx].title;
- $('#position').textContent=num(idx+1)+' / '+catalog.length;
  const rating=ratings[idx]||0;
  for(const [key,disabled] of [['A',idx===0],['B',idx===catalog.length-1],['D',!history.length],['E',!future.length]])$('[data-act="'+key+'"]').disabled=disabled;
  $('[data-act="C"]').setAttribute('aria-pressed',original);
