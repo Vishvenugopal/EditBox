@@ -4,7 +4,9 @@
 ![Controller Screenshot](GithubImages/controller.png)
 
 ## Current demo live here: [https://editbox-woad.vercel.app/](https://editbox-woad.vercel.app/)
+No app download for now, but it's available on the website
 
+<br></br>
 
 # vinext-starter
 
