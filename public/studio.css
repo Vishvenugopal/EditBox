@@ -418,6 +418,10 @@ header .guide.secondary {
   line-height: 1.45;
   color: #b6b6b6;
 }
+.guideToggles {
+  display: grid;
+  gap: 8px;
+}
 .guideToggle {
   display: flex;
   align-items: center;
@@ -787,6 +791,9 @@ header .guide.secondary {
 .darkroom .film .on {
   border-color: #d8d8d8;
   box-shadow: 0 0 0 1px rgb(255 255 255 / 22%), 0 2px 6px rgb(0 0 0 / 50%);
+}
+.darkroom .developTools[hidden] {
+  display: none;
 }
 .darkroom .developTools {
   background: linear-gradient(180deg, #272727, #202020);

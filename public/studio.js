@@ -10,8 +10,10 @@ function icon(n,size=20){return '<svg width="'+size+'" height="'+size+'" viewBox
 const $=s=>app.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=n=>String(n).padStart(2,'0');
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent);
-let catalog=[],page='',gen=0,timer,room=null,after=0,connected=false,modal='',idx=0,panel=0,item=0,original=false,history=[],future=[],edits={},source=null,raf=0,photoVersion=0,queue=[],packet=null,busy=false,pulse,seq=0,modalReturn=null,toastTimer=0;
+let catalog=[],page='',gen=0,timer,room=null,after=0,connected=false,isCombined=false,modal='',idx=0,panel=0,item=0,original=false,history=[],future=[],edits={},source=null,raf=0,photoVersion=0,queue=[],packet=null,busy=false,pulse,seq=0,modalReturn=null,toastTimer=0;
 let wheelSwipeMode=localStorage.getItem('panelNavMode')==='swipe';
+let alwaysShowIndicators=localStorage.getItem('alwaysShowIndicators')==='on';
+function hasController(){return isCombined||connected||direct}
 
 function topbar(label=''){return '<header><a class="brand" href="#home"><b>EditBox</b></a>'+(label?'<i></i><span class="crumb">'+label+'</span>':'')+'<button class="secondary guide" data-guide>'+icon('book',15)+'<span>Control guide</span></button></header>'}
 function starCap(id){
@@ -59,7 +61,10 @@ function guideBody(){
   '<section class="guideSection"><h3>Editing &amp; History</h3><div class="keymap">'+row('●','Copy settings')+row('■','Paste settings')+row('C','Compare original')+row('D','Undo')+row('E','Redo')+'</div></section>'+
   '<section class="guideSection"><h3>Ratings</h3><div class="starRow">'+Array.from({length:6},(_,i)=>'<span class="starEntry">'+cap(String(i))+'<small>'+(i?i+'★':'Clear')+'</small></span>').join('')+'</div></section>'+
   '</div><p class="guideTip">'+tip+'</p>'+
-  '<label class="guideToggle"><input type="checkbox" id="swipeModeToggle"'+(wheelSwipeMode?' checked':'')+'><span>Use wheel swipe instead of ‹ › tab buttons</span></label>';
+  '<div class="guideToggles">'+
+  '<label class="guideToggle"><input type="checkbox" id="swipeModeToggle"'+(wheelSwipeMode?' checked':'')+'><span>Use wheel swipe instead of ‹ › tab buttons</span></label>'+
+  '<label class="guideToggle"><input type="checkbox" id="alwaysShowToggle"'+(alwaysShowIndicators?' checked':'')+'><span>Always show bottom button indicators even when unpaired</span></label>'+
+  '</div>';
 }
 function applyPanelNavMode(){
  localStorage.setItem('panelNavMode',wheelSwipeMode?'swipe':'buttons');
@@ -85,6 +90,12 @@ function guide(){
    d.querySelector('#guideContent').innerHTML=guideBody();
    wire();
    d.querySelector('#swipeModeToggle')?.focus();
+  };
+  const showToggle=d.querySelector('#alwaysShowToggle');
+  if(showToggle)showToggle.onchange=()=>{
+   alwaysShowIndicators=showToggle.checked;
+   localStorage.setItem('alwaysShowIndicators',alwaysShowIndicators?'on':'off');
+   sync();
   };
  };
  wire();
@@ -139,6 +150,7 @@ function setPairButton(text){
  if(!el)return;
  el.innerHTML=icon('link',15)+'<span>'+text+'</span>';
  el.classList.toggle('is-paired',Boolean(connected||direct));
+ sync();
 }
 function resetWebsite(){
  idx=0;panel=0;item=0;original=false;history=[];future=[];edits={};preset=0;clipboard=null;
@@ -155,12 +167,13 @@ function resetWebsite(){
  toast('Workspace reset to start');
 }
 function editor(combined=false){
+ isCombined=combined;
  app.innerHTML='<div class="darkroom"><div class="workspaceBar"><a class="brand" href="#home"><b>EditBox</b></a><span>Sample collection <i>/</i> <strong id="photoName"></strong></span><a class="credits" href="/photos/credits.html" target="_blank" rel="noopener">Credits</a><button class="secondary guide" data-guide>'+icon('book',15)+'<span>Control guide</span></button><button class="secondary" id="resetSite">'+icon('reset',15)+'<span>Reset website</span></button><button class="secondary" id="pair">'+icon('link',15)+'<span>Pair controller</span></button></div><div class="panes">'+
  '<section class="imagePane" data-pane="0"><div class="imageTitle">'+head('A','Image')+'<span id="viewTag"></span><div class="rating"><span>Rating</span>'+Array.from({length:5},(_,i)=>'<button data-star="'+(i+1)+'" aria-label="Rate '+(i+1)+' stars">☆</button>').join('')+'</div></div><div class="photoStage"><canvas aria-label="Edited photograph"></canvas><div id="toast" class="toast" aria-live="polite"></div></div></section>'+
  '<section class="rail editingPane" data-pane="1">'+head('B','Editing')+'<div class="railBody" id="controls">'+sliderGroups()+'</div></section>'+
  '<section class="rail presetsPane" data-pane="2">'+head('C','Presets')+'<div class="railBody"><div class="presetGroup"><div class="groupTitle">Built-in presets</div><div class="looks">'+presets.map(([name,,filter],i)=>'<button data-look="'+i+'"><span class="lookThumb"><img alt="" style="filter:'+filter+'"></span><span>'+name+'</span></button>').join('')+'</div></div></div></section>'+
  '<section class="rail filmPane" data-pane="3">'+head('film','Filmstrip')+'<div class="film">'+catalog.map((p,i)=>'<button data-photo="'+i+'" aria-label="'+esc(p.title)+'"><img loading="lazy" src="'+p.thumb+'" alt=""><small>'+num(i+1)+'</small><span class="thumbStars"></span></button>').join('')+'</div></section></div>'+
- '<div class="developTools"><div class="toolGroup contextGroup" id="contextKeys" aria-label="Tab actions"></div><span id="feedback" role="status"></span><i class="groupSep" aria-hidden="true"></i><div id="navHint" class="toolGroup navGroup" aria-label="Tab navigation"></div><i class="groupSep" aria-hidden="true"></i><div id="clipboardKeys" class="toolGroup clipGroup" aria-label="Clipboard actions">'+action('●','Copy')+action('■','Paste')+'</div><i class="groupSep" aria-hidden="true"></i><div class="toolGroup staticKeys" aria-label="Global actions">'+action('A')+action('B')+'<i class="itemSep" aria-hidden="true"></i>'+action('C')+'<i class="itemSep" aria-hidden="true"></i>'+action('D')+action('E')+'</div></div>'+(combined?'<div class="dock">'+hardware(true)+'</div>':'')+'</div>';
+ '<div class="developTools"><div class="toolGroup contextGroup" id="contextKeys" aria-label="Tab actions"></div><span id="feedback" role="status"></span><i class="groupSep" aria-hidden="true"></i><div id="navHint" class="toolGroup navGroup" aria-label="Tab navigation"></div><i class="groupSep" aria-hidden="true"></i><div id="clipboardKeys" class="toolGroup clipGroup" aria-label="Clipboard actions">'+action('●','Copy settings')+action('■','Paste settings')+'</div><i class="groupSep" aria-hidden="true"></i><div class="toolGroup staticKeys" aria-label="Global actions">'+action('A')+action('B')+'<i class="itemSep" aria-hidden="true"></i>'+action('C')+'<i class="itemSep" aria-hidden="true"></i>'+action('D')+action('E')+'</div></div>'+(combined?'<div class="dock">'+hardware(true)+'</div>':'')+'</div>';
  if(combined)bindDevice();
  app.querySelectorAll('[data-focus]').forEach(b=>b.onclick=()=>command('panel',+b.closest('[data-pane]').dataset.pane));
  bindHeader();$('#pair').onclick=pairDialog;$('#resetSite').onclick=resetWebsite;
@@ -240,6 +253,8 @@ function ui(){
 }
 function sync(){
  if(page!=='editor')return;
+ const tools=$('.developTools');
+ if(tools)tools.hidden=!(alwaysShowIndicators||hasController());
  const edited=[...sliders,...gradeKeys].some(k=>value(k));
  const viewTag=$('#viewTag');
  viewTag.hidden=!edited&&!original;
@@ -532,12 +547,18 @@ function bindSurface(el,kind){
 
 function send(k,n){if(page==='editor'){command(k,n);return}if(!n&&!['panel','absolute','preview','stars','gradeX','gradeY'].includes(k))return;const tail=queue.at(-1);if(tail&&['wheel','slide','vertical'].includes(k)&&tail[0]===k&&Math.sign(tail[1])===Math.sign(n)&&Math.abs(tail[1]+n)<1000)tail[1]+=n;else queue.push([k,n]);if(!busy){clearTimeout(timer);pump(gen)}}
 async function pump(v){if(v!==gen||!room||busy)return;busy=true;if(!packet)packet=queue.length?{commands:queue.splice(0,80),packet:room.key.slice(0,16)+"-"+String(++seq)}:{commands:[],packet:"heartbeat"};let delay=3000;try{const fast=packet.commands.length&&await peer?.deliver(packet);if(!fast){await api('send',{...room,...packet});lastHeartbeat=Date.now()}else if(Date.now()-lastHeartbeat>3000){lastHeartbeat=Date.now();api('send',{...room,commands:[],packet:'heartbeat'}).catch(()=>{})}if(v!==gen)return;packet=null;delay=queue.length?0:3000}catch(e){if(v!==gen)return;if([403,404].includes(e.status)){room=null;document.body.classList.remove('paired');pairing(e.message);return}delay=480}finally{if(v===gen)busy=false}timer=setTimeout(()=>pump(v),delay)}
-async function route(){photoAbort?.abort();photoVersion++;source=null;inputFrame=null;developer?.terminate();developer=null;renderBusy=false;stopTicks();peer?.close();peer=null;direct=false;const next=location.hash.slice(1)||'home';if(page==='editor'&&room)api('close',room).catch(()=>{});if(page==='controller'&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});clearTimeout(timer);room=null;connected=false;busy=false;modal='';gen++;page=next==='combined'?'editor':next;document.body.classList.remove('paired');window.scrollTo(0,0);if(next==='controller')pairing();else if(page==='editor')editor(next==='combined');else home()}
+async function route(){photoAbort?.abort();photoVersion++;source=null;inputFrame=null;developer?.terminate();developer=null;renderBusy=false;stopTicks();peer?.close();peer=null;direct=false;isCombined=false;const next=location.hash.slice(1)||'home';if(page==='editor'&&room)api('close',room).catch(()=>{});if(page==='controller'&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});clearTimeout(timer);room=null;connected=false;busy=false;modal='';gen++;page=next==='combined'?'editor':next;document.body.classList.remove('paired');window.scrollTo(0,0);if(next==='controller')pairing();else if(page==='editor')editor(next==='combined');else home()}
 document.addEventListener('keydown',e=>{
  if(page!=='editor'||modal||e.altKey)return;
  const k=e.key.toUpperCase();
- if(e.ctrlKey||e.metaKey){if(!['Z','Y'].includes(k))return;e.preventDefault();press(k==='Y'||e.shiftKey?'E':'D');return}
- if(controls.some(c=>c[0]===k&&c[2])){e.preventDefault();press(k);return}
+ if(e.ctrlKey||e.metaKey){
+  if(k==='Z'){e.preventDefault();command(e.shiftKey?'redo':'undo',1);return}
+  if(k==='Y'){e.preventDefault();command('redo',1);return}
+  if(k==='C'&&!window.getSelection()?.toString()){e.preventDefault();command('copy',1);return}
+  if(k==='V'){e.preventDefault();command('paste',1);return}
+  return;
+ }
+ if((alwaysShowIndicators||hasController())&&controls.some(c=>c[0]===k&&c[2])){e.preventDefault();press(k);return}
  const arrows={ARROWUP:['wheel',-1],ARROWDOWN:['wheel',1],ARROWLEFT:['navigate',-1],ARROWRIGHT:['navigate',1]};
  if(arrows[k]){e.preventDefault();command(...arrows[k])}
 });
