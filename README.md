@@ -3,7 +3,7 @@
 ![Editor Screenshot](GithubImages/editor.png)
 ![Controller Screenshot](GithubImages/controller.png)
 
-## Current demo live here: [https://editbox-woad.vercel.app/](url)
+## Current demo live here: [https://editbox-woad.vercel.app/](https://editbox-woad.vercel.app/)
 
 
 # vinext-starter
