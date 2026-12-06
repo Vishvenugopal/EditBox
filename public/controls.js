@@ -9,8 +9,7 @@ export const controls = [
 ];
 export const groups = [
   ['Light',['Exposure','Contrast','Highlights','Shadows']],
-  ['Color',['Warmth','Tint','Saturation']],
-  ['Tone curve',['Shadows curve','Midtones','Highlights curve']]
+  ['Color',['Warmth','Tint','Saturation']]
 ];
 export const presets = [
   ['Original',{},'none'],

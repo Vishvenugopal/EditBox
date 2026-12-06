@@ -9,7 +9,6 @@ export function adjustments(groups){
  return [
   ['Light',['Exposure','Contrast','Highlights','Shadows','Whites','Blacks']],
   ['Color',['Warmth','Tint','Vibrance','Saturation']],
-  groups.find(g=>g[0]==='Tone curve'),
   ['Color grading',['Shadows grading','Midtones grading','Highlights grading']],
   ['Color mixer',mixerColors.flatMap(c=>['Hue','Saturation','Luminance'].map(k=>c+' '+k.toLowerCase()))],
   ['Effects',['Texture','Clarity','Dehaze','Vignette','Vignette midpoint','Vignette feather','Grain','Grain size']],

@@ -71,8 +71,8 @@ body:has(.darkroom) header{height:44px;padding:0 17px;background:#171717;border-
 .device .face-gray{background:#a39f9e}.device .face-blue{background:#188ae5}.device .face-green{background:#30c349}.device .face-yellow{background:#edda19}.device .face-orange{background:#ec810f}.device .face-red{background:#ce3535}
 .device .starKey{top:54%;left:calc(50% + var(--row)*7.7%);width:7.6%;height:17%;background:#e7ad13;border:.32cqw solid #513a06;clip-path:polygon(0 0,100% 0,85% 50%,85% 100%,50% 87%,15% 100%,15% 50%)}
 .device .rocker{left:calc(.5% + var(--side)*25%);top:12%;width:5%;height:43%;border:none;background:transparent;box-shadow:none;color:#ddd;font-size:3.5cqw}
-.dock{display:grid;place-items:center;background:#191919;padding:7px 12px 10px;border-top:1px solid #444}
-.dock .device{width:min(620px,72vh,100%)}
+.dock{display:grid;place-items:center;background:#191919;padding:5px 8px 7px;border-top:1px solid #444}
+.dock .device{width:100%}
 .panes{grid-template-columns:minmax(0,1fr) clamp(150px,19vw,290px) clamp(105px,14vw,200px) clamp(88px,9vw,135px)}
 .darkroom .film{display:flex;flex-direction:column;overflow:auto;min-height:0;flex:1;padding:5px;gap:5px}
 .darkroom .film button{width:100%;height:auto;aspect-ratio:1.5}
@@ -80,15 +80,15 @@ body:has(.darkroom) header{height:44px;padding:0 17px;background:#171717;border-
 .developTools #gestureHint{margin:0}.staticKeys{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:12px;color:#ccc}
 .adjust{position:relative}.ghost{position:absolute;transform:translate(-50%,-50%);width:13px;height:13px;border:2px solid white;border-radius:50%;background:#849aaf88;pointer-events:none}
 .ghost:before{content:attr(data-value);position:absolute;bottom:13px;left:50%;transform:translateX(-50%);background:#181818;color:white;padding:2px 4px;white-space:nowrap;font:11px monospace}
-@media(max-width:650px){.panes{grid-template-columns:minmax(0,1fr) minmax(0,.85fr) 80px;grid-template-rows:minmax(145px,1fr) minmax(125px,1fr)}.imagePane{grid-column:1/3}.filmPane{grid-column:3;grid-row:1/3}.darkroom{height:calc(100dvh - 44px);min-height:540px}.staticKeys{gap:4px}.dock .device{width:min(100%,58vh)}}
+@media(max-width:650px){.panes{grid-template-columns:minmax(0,1fr) minmax(0,.85fr) 80px;grid-template-rows:minmax(145px,1fr) minmax(125px,1fr)}.imagePane{grid-column:1/3}.filmPane{grid-column:3;grid-row:1/3}.darkroom{height:calc(100dvh - 44px);min-height:540px}.staticKeys{gap:4px}.dock .device{width:100%}}
 @media(min-width:900px){.modes{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .art2{position:relative;overflow:hidden}.art2 .monitor{transform:translateY(-12%) scale(.8)}.art2 .device{position:absolute;bottom:9%;width:57%;transform:none}
-@media(orientation:portrait) and (min-width:651px){.dock .device{width:min(94%,920px)}}
+@media(orientation:portrait) and (min-width:651px){.dock .device{width:100%}}
 .darkroom{height:100dvh}.workspaceBar .guide{margin-left:auto}.workspaceBar #pair{margin-left:0}
 .imageTitle{display:flex;align-items:center;gap:6px}.imageTitle .railTitle{width:auto}.imageTitle #viewTag{position:static}.imageTitle .rating{margin-left:auto;margin-inline-end:clamp(8px,1vw,18px);white-space:nowrap;gap:1px}.imageTitle .rating>span{display:inline}
 .device .wheel{border-radius:0}.device .rocker{pointer-events:none}.device .starKey{left:calc(49% + var(--row)*8%);width:8%}
 #feedback{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
-.workspaceBar{justify-content:flex-start;gap:clamp(10px,1.3vw,24px)}.workspaceBar .credits{margin-left:auto}.workspaceBar .guide{margin-left:0}.workspaceBar>a,.workspaceBar>button{flex-shrink:0}
+.workspaceBar{justify-content:flex-start;gap:clamp(10px,1.3vw,24px)}.workspaceBar .guide{margin-left:auto}.workspaceBar>a,.workspaceBar>button{flex-shrink:0}
 .focused>.railTitle,.focused>.imageTitle{background:#415963;color:#fff;box-shadow:inset 0 -2px #a6d7e4}.focused>.imageTitle .railTitle{background:transparent;box-shadow:none}
 .wheelIcon{display:inline-flex;align-items:center;gap:3px;color:inherit;font:600 13px/1 sans-serif}.wheelIcon i{display:inline-block;width:12px;height:13px;border:1px solid #26292b;border-radius:2px;background:repeating-linear-gradient(#adb2b4 0 2px,#4a4d50 2px 4px);box-shadow:0 1px 1px #17191a}.railTitle .wheelIcon{display:none}.focused .railTitle .wheelIcon{display:inline-flex}
 #gestureHint{display:inline-flex;align-items:center;gap:5px}
@@ -441,6 +441,10 @@ header .guide.secondary {
   height: 15px;
   cursor: pointer;
 }
+.guideFooter {
+  margin-top: 10px;
+  text-align: right;
+}
 .legend > div {
   border-bottom: 2px solid #161616;
 }
@@ -502,7 +506,7 @@ header .guide.secondary {
   background: linear-gradient(180deg, #cc5e5b, #af4441);
 }
 .darkroom .workspaceBar .guide {
-  margin-left: 0;
+  margin-left: auto;
 }
 .darkroom .panes {
   gap: 2px;
@@ -552,10 +556,42 @@ header .guide.secondary {
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%), inset 0 -1px 0 rgb(0 0 0 / 30%);
   color: #c4c4c4;
 }
+.darkroom .imageTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
 .darkroom .imageTitle .railTitle {
   background: transparent;
   border-bottom: 0;
   box-shadow: none;
+  flex-shrink: 0;
+}
+.darkroom .imageTitle #photoName {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  scrollbar-width: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: #d6d6d6;
+  padding: 2px 4px;
+}
+.darkroom .imageTitle #photoName::-webkit-scrollbar {
+  display: none;
+}
+.darkroom .focused > .imageTitle #photoName {
+  color: #e8e8e8;
+}
+.darkroom .imageTitle #viewTag {
+  position: static;
+  flex-shrink: 0;
+}
+.darkroom .imageTitle .rating {
+  flex-shrink: 0;
 }
 .darkroom .focused > .railTitle,
 .darkroom .focused > .imageTitle {
@@ -563,6 +599,19 @@ header .guide.secondary {
   color: #ffffff;
   border-bottom: 2px solid #d4d4d4;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 20%), inset 0 -1px 0 rgb(255 255 255 / 18%);
+}
+.darkroom:not(.controlsOn) .rail > .railTitle,
+.darkroom:not(.controlsOn) .imageTitle {
+  color: #e4e4e4;
+}
+.darkroom:not(.controlsOn) .railTitle {
+  cursor: default;
+}
+.darkroom:not(.controlsOn) .railTitle:focus {
+  outline: none;
+}
+.darkroom:not(.controlsOn) .railTitle .tabNavSlot {
+  display: none;
 }
 .railTitle .tabNavSlot {
   display: none;
@@ -644,7 +693,9 @@ header .guide.secondary {
   border-left-color: #d4d4d4;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%);
 }
-.sliderGroup .adjust:has(input[aria-label$=" luminance"]):not(:last-child) {
+.sliderGroup .adjust:has(input[aria-label$=" luminance"]):not(:last-child),
+.sliderGroup .adjust:has(input[aria-label="Dehaze"]),
+.sliderGroup .adjust:has(input[aria-label="Vignette feather"]) {
   border-bottom: 2px solid #161616;
   box-shadow: 0 1px 0 rgb(255 255 255 / 4%);
   padding-bottom: 10px;
@@ -792,6 +843,19 @@ header .guide.secondary {
   border-color: #d8d8d8;
   box-shadow: 0 0 0 1px rgb(255 255 255 / 22%), 0 2px 6px rgb(0 0 0 / 50%);
 }
+.darkroom .film .filmCredits {
+  display: block;
+  flex: none;
+  text-align: center;
+  padding: 8px 4px 4px;
+  font-size: 11px;
+  color: #9e9e9e;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.darkroom .film .filmCredits:hover {
+  color: #ffffff;
+}
 .darkroom .developTools[hidden] {
   display: none;
 }
@@ -876,11 +940,24 @@ header .guide.secondary {
 }
 
 /* Tactile hardware controller & matching keycaps (neutral chassis) */
+.darkroom:has(.dock) {
+  height: 100dvh;
+  min-height: 0;
+}
+.darkroom:has(.dock) .panes {
+  min-height: 110px;
+}
 .dock {
   background: #151515;
-  padding: 8px 12px 10px;
+  padding: 5px 8px 7px;
   border-top: 2px solid #0e0e0e;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%);
+  flex-shrink: 0;
+}
+.dock .device {
+  width: 100%;
+  height: min(calc((100vw - 16px) / 3.55), calc(100dvh - 220px));
+  aspect-ratio: auto;
 }
 .console {
   background: #141414;
