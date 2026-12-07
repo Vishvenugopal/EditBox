@@ -23,7 +23,7 @@ dialog,.pairPage section{background:#242724;color:#f1f3ed;border:1px solid #474d
 .device .wheel{left:4%;width:15%}.device .pad{left:52%;width:45%}
 .device .vmark{left:1%}
 .live .face{top:calc(50% - 8cqw + var(--row) * 6.4cqw);height:4.8cqw;font-size:1.7cqw}
-.face.face-green,.cap.green{background:#51ad70;color:#102417}.face.face-yellow,.cap.yellow{background:#e7c454;color:#2a220b}.face.face-orange,.cap.orange{background:#e2984e;color:#2c190b}.face.face-red,.cap.red{background:#bc514e;color:white}.face.face-blue,.cap.blue{background:#4679ae;color:white}.face.face-purple,.cap.purple{background:#8766a7;color:white}
+.face.face-green,.cap.green{background:#51ad70;color:#102417}.face.face-yellow,.cap.yellow{background:#e7c454;color:#2a220b}.face.face-orange,.cap.orange{background:#e2984e;color:#2c190b}.face.face-red,.cap.red{background:#bc514e;color:#141414}.face.face-blue,.cap.blue{background:#4679ae;color:#141414}.face.face-purple,.cap.purple{background:#8766a7;color:white}
 .cap{font:600 11px/18px Arial,sans-serif;display:inline-grid;place-items:center;min-width:20px;height:19px;padding:0 4px;border:1px solid #ffffff24;border-radius:3px;background:#424242;color:#eee;box-shadow:0 1px 1px #12121280}
 body:has(.darkroom){background:#202020;color:#e5e5e5;--mint:#bbcad8}
 body:has(.darkroom) header{height:44px;padding:0 17px;background:#171717;border-color:#414141;gap:14px}
@@ -576,7 +576,7 @@ header .guide.secondary {
   white-space: nowrap;
   scrollbar-width: none;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 400;
   color: #d6d6d6;
   padding: 2px 4px;
 }
@@ -1000,7 +1000,7 @@ header .guide.secondary {
 .device .face-blue,
 .cap.blue {
   background: linear-gradient(180deg, #5287bd, #3e70a3);
-  color: #f5f8fa;
+  color: #141414;
 }
 .device .face-green,
 .cap.green {
@@ -1020,7 +1020,7 @@ header .guide.secondary {
 .device .face-red,
 .cap.red {
   background: linear-gradient(180deg, #c45754, #aa423f);
-  color: #ffffff;
+  color: #141414;
 }
 .device .starKey {
   background: #121212;
