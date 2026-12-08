@@ -81,7 +81,7 @@ body:has(.darkroom) header{height:44px;padding:0 17px;background:#171717;border-
 .adjust{position:relative}.ghost{position:absolute;transform:translate(-50%,-50%);width:13px;height:13px;border:2px solid white;border-radius:50%;background:#849aaf88;pointer-events:none}
 .ghost:before{content:attr(data-value);position:absolute;bottom:13px;left:50%;transform:translateX(-50%);background:#181818;color:white;padding:2px 4px;white-space:nowrap;font:11px monospace}
 @media(max-width:650px){.panes{grid-template-columns:minmax(0,1fr) minmax(0,.85fr) 80px;grid-template-rows:minmax(145px,1fr) minmax(125px,1fr)}.imagePane{grid-column:1/3}.filmPane{grid-column:3;grid-row:1/3}.darkroom{height:calc(100dvh - 44px);min-height:540px}.staticKeys{gap:4px}.dock .device{width:100%}}
-@media(min-width:900px){.modes{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:900px){.modes{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .art2{position:relative;overflow:hidden}.art2 .monitor{transform:translateY(-12%) scale(.8)}.art2 .device{position:absolute;bottom:9%;width:57%;transform:none}
 @media(orientation:portrait) and (min-width:651px){.dock .device{width:100%}}
 .darkroom{height:100dvh}.workspaceBar .guide{margin-left:auto}.workspaceBar #pair{margin-left:0}
@@ -938,6 +938,151 @@ header .guide.secondary {
   border-radius: 4px;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 32%), inset 0 -1px 0 rgb(0 0 0 / 28%), 0 1px 2px rgb(0 0 0 / 55%);
 }
+.cap.wideCap {
+  padding: 0 6px;
+}
+
+.mode {
+  display: flex;
+  flex-direction: column;
+}
+.modeBody {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.modeBody .button {
+  margin-top: auto;
+  align-self: flex-start;
+}
+.laptopDeck {
+  position: relative;
+  width: min(74%, 255px);
+  padding: 7px 9px 6px;
+  border-radius: 8px;
+  background: linear-gradient(165deg, #3a3a3a, #282828);
+  border: 2px solid #121212;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), 0 4px 10px rgb(0 0 0 / 55%);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.lkStars {
+  display: flex;
+  gap: 4px;
+}
+.lkMain {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.lkCluster {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.lkRight {
+  align-items: flex-end;
+}
+.lkRow {
+  display: flex;
+  gap: 3px;
+}
+.lkKey {
+  min-width: 17px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: 3px;
+  border: 1px solid #121212;
+  background: linear-gradient(180deg, #989898, #808080);
+  color: #141414;
+  font: 700 8.5px/15px Arial, sans-serif;
+  text-align: center;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%), 0 1px 1px rgb(0 0 0 / 45%);
+}
+.lkKey.lkStar {
+  background: linear-gradient(180deg, #f3cd59, #d9a724);
+  color: #211906;
+}
+.lkKey.lkBlue {
+  background: linear-gradient(180deg, #5287bd, #3e70a3);
+}
+.lkKey.lkGreen {
+  background: linear-gradient(180deg, #54b274, #40985e);
+  color: #0e2215;
+}
+.lkKey.lkRed {
+  background: linear-gradient(180deg, #c45754, #aa423f);
+}
+.lkKey.lkOrange {
+  background: linear-gradient(180deg, #e49b52, #ce8238);
+  color: #291708;
+}
+.lkKey.lkYellow {
+  background: linear-gradient(180deg, #e8c658, #d2ad3c);
+  color: #261f08;
+}
+.lkKey.lkSpace {
+  min-width: 40px;
+}
+.lkTrackpad {
+  width: 46%;
+  height: 22px;
+  margin: 1px auto 0;
+  border-radius: 4px;
+  background: #151515;
+  border: 1.5px solid #0e0e0e;
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 75%), 0 1px 0 rgb(255 255 255 / 9%);
+}
+
+.workspaceStage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.trackpadSurface {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: pointer;
+}
+.trackpadSurface.pressed {
+  cursor: grabbing;
+}
+.trackpadSurface.locked {
+  cursor: none;
+}
+.trackpadPrompt {
+  position: absolute;
+  left: 50%;
+  bottom: 52px;
+  transform: translateX(-50%);
+  background: rgb(20 20 20 / 92%);
+  color: #f0f0f0;
+  border: 2px solid #0e0e0e;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 550;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 6px 18px rgb(0 0 0 / 55%);
+}
+.trackpadSurface.locked .trackpadPrompt {
+  display: none;
+}
+.darkroom.keyboardMode .panes,
+.darkroom.keyboardMode .developTools {
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
 
 /* Tactile hardware controller & matching keycaps (neutral chassis) */
 .darkroom:has(.dock) {
@@ -1127,6 +1272,7 @@ dialog {
   .contextGroup { margin-block: 3px; padding: 2px 4px; }
   .mapped { font-size: 11px; gap: 3px; padding: 2px 3px; }
   .mapped .cap { min-width: 17px; height: 17px; font-size: 10px; line-height: 15px; }
+  .mapped .cap.wideCap { padding: 0 5px; }
   .navGroup, .clipGroup, .staticKeys, .hintItem { font-size: 11px; }
   .itemSep { margin: 0 3px; height: 14px; }
   .groupSep { margin: 0 1px; }
@@ -1144,6 +1290,11 @@ dialog {
   .darkroom .groupTitle { padding: 5px 8px; font-size: 12px; }
   .toolGroup { flex-wrap: wrap; }
 }
+@media (max-width: 720px) {
+  .laptopDeck { transform: scale(.82); }
+}
 @media (max-width: 510px) {
+  .mode { display: grid; }
   .art { border-bottom: 0; border-right: 2px solid #101010; }
+  .laptopDeck { width: 175px; transform: scale(.68); }
 }

@@ -10,10 +10,12 @@ function icon(n,size=20){return '<svg width="'+size+'" height="'+size+'" viewBox
 const $=s=>app.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=n=>String(n).padStart(2,'0');
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent);
-let catalog=[],page='',gen=0,timer,room=null,after=0,connected=false,isCombined=false,modal='',idx=0,panel=0,item=0,original=false,history=[],future=[],edits={},source=null,raf=0,photoVersion=0,queue=[],packet=null,busy=false,pulse,seq=0,modalReturn=null,toastTimer=0;
+let catalog=[],page='',gen=0,timer,room=null,after=0,connected=false,isCombined=false,isKeyboard=false,modal='',idx=0,panel=0,item=0,original=false,history=[],future=[],edits={},source=null,raf=0,photoVersion=0,queue=[],packet=null,busy=false,pulse,seq=0,modalReturn=null,toastTimer=0,lockAbort=null;
 let wheelSwipeMode=localStorage.getItem('panelNavMode')==='swipe';
 let alwaysShowIndicators=localStorage.getItem('alwaysShowIndicators')==='on';
-function hasController(){return isCombined||connected||direct}
+const keyboardKeyLabels={'▲':'Q','▼':'E','‹':'A','›':'D','●':'C','■':'V','A':'I','B':'K','C':'Space','D':'J','E':'L','W':'W','S':'S'};
+const keyboardBindings={'BACKQUOTE':['stars',0],'`':['stars',0],'~':['stars',0],'0':['stars',0],'1':['stars',1],'2':['stars',2],'3':['stars',3],'4':['stars',4],'5':['stars',5],'Q':['context',-1],'W':['wheel',-1],'E':['context',1],'A':['navigate',-1],'S':['wheel',1],'D':['navigate',1],'C':['copy',1],'V':['paste',1],'I':['photo',-1],'J':['undo',1],'K':['photo',1],'L':['redo',1],' ':['before',1],'SPACE':['before',1]};
+function hasController(){return isCombined||isKeyboard||connected||direct}
 function controlsActive(){return alwaysShowIndicators||hasController()}
 
 function topbar(label=''){return '<header><a class="brand" href="#home"><b>EditBox</b></a>'+(label?'<i></i><span class="crumb">'+label+'</span>':'')+'<button class="secondary guide" data-guide>'+icon('book',15)+'<span>Control guide</span></button></header>'}
@@ -23,7 +25,8 @@ function starCap(id){
 function cap(id){
  if(/^[0-5]$/.test(id))return starCap(id);
  const color=controls.find(c=>c[0]===id)?.[4]||'gray';
- return '<kbd class="cap '+color+'">'+id+'</kbd>';
+ const label=isKeyboard?(keyboardKeyLabels[id]||id):id;
+ return '<kbd class="cap '+color+(label.length>1?' wideCap':'')+'">'+esc(label)+'</kbd>';
 }
 function hardware(live=false){
  const tag=live?'button':'i';
@@ -43,13 +46,28 @@ function monitor(){return '<div class="monitor"><div class="mscreen"><div class=
 function ipadCombined(){
  return '<div class="ipad"><div class="ipadScreen"><div class="ipadBar"><span>EditBox</span><i></i><i></i></div><div class="ipadPanes"><div class="ipadPhoto"></div><div class="ipadEdit">'+Array(6).fill('<i></i>').join('')+'</div><div class="ipadPresets">'+Array(5).fill('<i></i>').join('')+'</div><div class="ipadFilm">'+catalog.slice(0,5).map(p=>'<img src="'+p.thumb+'" alt="">').join('')+'</div></div><div class="ipadDock">'+hardware()+'</div></div></div>';
 }
-function home(){const cards=[['editor','Photo editor','Edit your photos on a laptop or desktop.','Open editor',monitor()],['controller','Touch controller','Pair a tablet or phone with your editor.','Pair controller',hardware()],['combined','Combined','Edit on an iPad in portrait with the controller below your photo.','Open combined',ipadCombined()]];
- app.innerHTML=topbar()+'<div class="home"><div class="modes">'+cards.map(([route,title,desc,cta,art],i)=>'<section class="mode"><div class="art art'+i+'" aria-hidden="true">'+art+'</div><div class="modeBody"><div class="modetitle"><h2>'+title+'</h2>'+((touch?(Math.min(screen.width,screen.height)>=700?2:1):0)===i?'<span class="rec">Suggested for your device</span>':'')+'</div><p>'+desc+'</p><a class="button '+((touch?(Math.min(screen.width,screen.height)>=700?2:1):0)===i?'primary':'secondary')+'" href="#'+route+'">'+icon(i?'link':'monitor',16)+cta+'</a></div></section>').join('')+'</div></div>';
+function laptopKeyboard(){
+ const stars=['`','1','2','3','4','5'].map(k=>'<span class="lkKey lkStar">'+k+'</span>').join('');
+ const left=[['Q','W','E'],['A','S','D'],['C','V']].map(r=>'<div class="lkRow">'+r.map(k=>'<span class="lkKey">'+k+'</span>').join('')+'</div>').join('');
+ const right='<div class="lkRow"><span class="lkKey lkBlue">I</span><span class="lkKey lkGreen">K</span><span class="lkKey lkRed">L</span></div><div class="lkRow"><span class="lkKey lkOrange">J</span><span class="lkKey lkYellow lkSpace">Space</span></div>';
+ return '<div class="laptopDeck"><div class="lkStars">'+stars+'</div><div class="lkMain"><div class="lkCluster">'+left+'</div><div class="lkCluster lkRight">'+right+'</div></div><div class="lkTrackpad"></div></div>';
+}
+function home(){const cards=[['editor','Photo editor','Edit your photos on a laptop or desktop.','Open editor',monitor(),'monitor'],['controller','Touch controller','Pair a tablet or phone with your editor.','Pair controller',hardware(),'link'],['combined','Combined','Edit on an iPad in portrait with the controller below your photo.','Open combined',ipadCombined(),'link'],['keyboard','Laptop Keyboard Controller (experimental)','Use your laptop keyboard and trackpad as a virtual controller.','Open keyboard mode',laptopKeyboard(),'pad']];
+ app.innerHTML=topbar()+'<div class="home"><div class="modes">'+cards.map(([route,title,desc,cta,art,ic],i)=>'<section class="mode"><div class="art art'+i+'" aria-hidden="true">'+art+'</div><div class="modeBody"><div class="modetitle"><h2>'+title+'</h2>'+((touch?(Math.min(screen.width,screen.height)>=700?2:1):0)===i?'<span class="rec">Suggested for your device</span>':'')+'</div><p>'+desc+'</p><a class="button '+((touch?(Math.min(screen.width,screen.height)>=700?2:1):0)===i?'primary':'secondary')+'" href="#'+route+'">'+icon(ic,16)+cta+'</a></div></section>').join('')+'</div></div>';
  bindHeader()}
 function bindHeader(){if($('[data-guide]'))$('[data-guide]').onclick=guide}
-function dialog(title,body){modalReturn=document.activeElement;modal=title;const d=document.createElement('dialog');d.innerHTML='<div class="dialoghead"><h2>'+title+'</h2><button class="icon" aria-label="Close">'+icon('close')+'</button></div>'+body;app.append(d);d.querySelector('button').onclick=()=>d.close();d.onclose=()=>{modal='';d.remove();modalReturn?.focus()};d.showModal();return d}
+function dialog(title,body){if(document.pointerLockElement)document.exitPointerLock?.();modalReturn=document.activeElement;modal=title;const d=document.createElement('dialog');d.innerHTML='<div class="dialoghead"><h2>'+title+'</h2><button class="icon" aria-label="Close">'+icon('close')+'</button></div>'+body;app.append(d);d.querySelector('button').onclick=()=>d.close();d.onclose=()=>{modal='';d.remove();if(!isKeyboard)modalReturn?.focus();else modalReturn?.blur?.()};d.showModal();return d}
 function guideBody(){
  const row=(id,label)=>'<div>'+cap(id)+'<span>'+label+'</span></div>';
+ if(isKeyboard){
+  return '<div class="guideSections">'+
+   '<section class="guideSection"><h3>Navigation</h3><div class="keymap">'+row('‹','Left tab')+row('›','Right tab')+'<div>'+cap('W')+cap('S')+'<span>Browse up / down</span></div>'+row('A','Previous photo')+row('B','Next photo')+'</div></section>'+
+   '<section class="guideSection"><h3>Context &amp; Presets</h3><div class="keymap">'+row('▲','Category up / Apply preset')+row('▼','Category down / Page down')+'</div></section>'+
+   '<section class="guideSection"><h3>Editing &amp; History</h3><div class="keymap">'+row('●','Copy settings')+row('■','Paste settings')+row('C','Compare original')+row('D','Undo')+row('E','Redo')+'</div></section>'+
+   '<section class="guideSection"><h3>Ratings</h3><div class="starRow"><span class="starEntry">'+starCap('`')+starCap('0')+'<small>Clear</small></span>'+Array.from({length:5},(_,i)=>'<span class="starEntry">'+cap(String(i+1))+'<small>'+(i+1)+'★</small></span>').join('')+'</div></section>'+
+   '</div><p class="guideTip">Click anywhere in the workspace to lock your trackpad (press Esc to unlock). Slide across the trackpad to adjust the selected control, or double-click to reset. Normal mouse clicks are disabled in this mode.</p>'+
+   '<div class="guideFooter"><a class="credits" href="/photos/credits.html" target="_blank" rel="noopener">Photo credits</a></div>';
+ }
  const navRows=wheelSwipeMode
   ?'<div><span class="wheelIcon guideWheel" aria-hidden="true">‹<i></i>›</span><span>Left / Right tab (wheel swipe)</span></div>'
   :row('‹','Left tab')+row('›','Right tab');
@@ -112,10 +130,11 @@ const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
 function action(id,label){
  const c=controls.find(c=>c[0]===id);
  const text=label||c[1];
- return '<button class="mapped" data-act="'+id+'" aria-label="'+text+' ('+id+')" title="'+text+' · '+id+'">'+cap(id)+'<span>'+text+'</span></button>';
+ const keyHint=isKeyboard?(keyboardKeyLabels[id]||id):id;
+ return '<button class="mapped" data-act="'+id+'" aria-label="'+text+' ('+keyHint+')" title="'+text+' · '+keyHint+'">'+cap(id)+'<span>'+text+'</span></button>';
 }
 function tabNavGlyph(){
- return wheelSwipeMode
+ return !isKeyboard&&wheelSwipeMode
   ?'<span class="wheelIcon" aria-hidden="true">‹<i></i>›</span>'
   :'<span class="tabArrowIcons" aria-hidden="true">'+cap('‹')+cap('›')+'</span>';
 }
@@ -167,30 +186,38 @@ function resetWebsite(){
  say('Reset website');
  toast('Workspace reset to start');
 }
-function editor(combined=false){
+function editor({combined=false,keyboard=false}={}){
  isCombined=combined;
- app.innerHTML='<div class="darkroom"><div class="workspaceBar"><a class="brand" href="#home"><b>EditBox</b></a><button class="secondary guide" data-guide>'+icon('book',15)+'<span>Control guide</span></button><button class="secondary" id="resetSite">'+icon('reset',15)+'<span>Reset website</span></button><button class="secondary" id="pair">'+icon('link',15)+'<span>Pair controller</span></button></div><div class="panes">'+
+ isKeyboard=keyboard;
+ app.innerHTML='<div class="darkroom'+(keyboard?' keyboardMode':'')+'"><div class="workspaceBar"><a class="brand" href="#home"><b>EditBox</b></a>'+(keyboard?'<i></i><span class="crumb">Laptop Keyboard Controller (experimental)</span>':'')+'<button class="secondary guide" data-guide>'+icon('book',15)+'<span>Control guide</span></button><button class="secondary" id="resetSite">'+icon('reset',15)+'<span>Reset website</span></button>'+(keyboard?'':'<button class="secondary" id="pair">'+icon('link',15)+'<span>Pair controller</span></button>')+'</div><div class="workspaceStage"><div class="panes">'+
  '<section class="imagePane" data-pane="0"><div class="imageTitle">'+head('A','Image')+'<span id="photoName"></span><span id="viewTag"></span><div class="rating"><span>Rating</span>'+Array.from({length:5},(_,i)=>'<button data-star="'+(i+1)+'" aria-label="Rate '+(i+1)+' stars">☆</button>').join('')+'</div></div><div class="photoStage"><canvas aria-label="Edited photograph"></canvas><div id="toast" class="toast" aria-live="polite"></div></div></section>'+
  '<section class="rail editingPane" data-pane="1">'+head('B','Editing')+'<div class="railBody" id="controls">'+sliderGroups()+'</div></section>'+
  '<section class="rail presetsPane" data-pane="2">'+head('C','Presets')+'<div class="railBody"><div class="presetGroup"><div class="groupTitle">Built-in presets</div><div class="looks">'+presets.map(([name,,filter],i)=>'<button data-look="'+i+'"><span class="lookThumb"><img alt="" style="filter:'+filter+'"></span><span>'+name+'</span></button>').join('')+'</div></div></div></section>'+
  '<section class="rail filmPane" data-pane="3">'+head('film','Filmstrip')+'<div class="film">'+catalog.map((p,i)=>'<button data-photo="'+i+'" aria-label="'+esc(p.title)+'"><img loading="lazy" src="'+p.thumb+'" alt=""><small>'+num(i+1)+'</small><span class="thumbStars"></span></button>').join('')+'<a class="credits filmCredits" href="/photos/credits.html" target="_blank" rel="noopener">Photo credits</a></div></section></div>'+
- '<div class="developTools"><div class="toolGroup contextGroup" id="contextKeys" aria-label="Tab actions"></div><span id="feedback" role="status"></span><i class="groupSep" aria-hidden="true"></i><div id="navHint" class="toolGroup navGroup" aria-label="Tab navigation"></div><i class="groupSep" aria-hidden="true"></i><div id="clipboardKeys" class="toolGroup clipGroup" aria-label="Clipboard actions">'+action('●','Copy settings')+action('■','Paste settings')+'</div><i class="groupSep" aria-hidden="true"></i><div class="toolGroup staticKeys" aria-label="Global actions">'+action('A')+action('B')+'<i class="itemSep" aria-hidden="true"></i>'+action('C')+'<i class="itemSep" aria-hidden="true"></i>'+action('D')+action('E')+'</div></div>'+(combined?'<div class="dock">'+hardware(true)+'</div>':'')+'</div>';
+ '<div class="developTools"><div class="toolGroup contextGroup" id="contextKeys" aria-label="Tab actions"></div><span id="feedback" role="status"></span><i class="groupSep" aria-hidden="true"></i><div id="navHint" class="toolGroup navGroup" aria-label="Tab navigation"></div><i class="groupSep" aria-hidden="true"></i><div id="clipboardKeys" class="toolGroup clipGroup" aria-label="Clipboard actions">'+action('●','Copy settings')+action('■','Paste settings')+'</div><i class="groupSep" aria-hidden="true"></i><div class="toolGroup staticKeys" aria-label="Global actions">'+action('A')+action('B')+'<i class="itemSep" aria-hidden="true"></i>'+action('C')+'<i class="itemSep" aria-hidden="true"></i>'+action('D')+action('E')+'</div></div>'+(keyboard?'<div class="trackpadSurface" aria-label="Trackpad adjustment surface"><div class="trackpadPrompt">Click anywhere in the workspace to lock trackpad · Press Esc to unlock</div></div>':'')+'</div>'+(combined?'<div class="dock">'+hardware(true)+'</div>':'')+'</div>';
  if(combined)bindDevice();
- app.querySelectorAll('[data-focus]').forEach(b=>b.onclick=()=>{if(controlsActive())command('panel',+b.closest('[data-pane]').dataset.pane)});
- bindHeader();$('#pair').onclick=pairDialog;$('#resetSite').onclick=resetWebsite;
- $('.darkroom').addEventListener('click',e=>{
-  const applyBtn=e.target.closest('[data-apply]');
-  if(applyBtn){command('apply',1);return}
-  const actBtn=e.target.closest('[data-act]');
-  if(actBtn&&!actBtn.disabled)press(actBtn.dataset.act);
- });
- app.querySelectorAll('[data-photo]').forEach(b=>b.onclick=()=>{panel=3;selectPhoto(+b.dataset.photo)});
- app.querySelectorAll('[data-star]').forEach(b=>b.onclick=()=>{const n=+b.dataset.star;rate((ratings[idx]||0)===n?0:n)});
- app.querySelectorAll('[data-look]').forEach(b=>b.onclick=()=>{panel=2;preset=+b.dataset.look;command('apply',1)});
- app.querySelectorAll('input[type=range]').forEach(el=>{
-  bindMouseReset(el,+el.dataset.i);el.onfocus=()=>{panel=1;item=+el.dataset.i;ui()};
-  el.oninput=()=>change(sliders[+el.dataset.i],+el.value,false);
- });app.querySelectorAll('[data-grade]').forEach(el=>{bindMouseReset(el,gradingStart+Number(el.dataset.grade));bindGrade(el)});selectPhoto(idx);
+ if(keyboard){
+  bindTrackpad($('.trackpadSurface'));
+  app.querySelectorAll('.workspaceStage button,.workspaceStage a,.workspaceStage input,.workspaceStage summary,[data-grade]').forEach(el=>el.tabIndex=-1);
+ }
+ app.querySelectorAll('[data-focus]').forEach(b=>b.onclick=()=>{if(controlsActive()&&!isKeyboard)command('panel',+b.closest('[data-pane]').dataset.pane)});
+ bindHeader();if($('#pair'))$('#pair').onclick=pairDialog;$('#resetSite').onclick=()=>{resetWebsite();if(isKeyboard)$('#resetSite').blur()};
+ if(!keyboard){
+  $('.darkroom').addEventListener('click',e=>{
+   const applyBtn=e.target.closest('[data-apply]');
+   if(applyBtn){command('apply',1);return}
+   const actBtn=e.target.closest('[data-act]');
+   if(actBtn&&!actBtn.disabled)press(actBtn.dataset.act);
+  });
+  app.querySelectorAll('[data-photo]').forEach(b=>b.onclick=()=>{panel=3;selectPhoto(+b.dataset.photo)});
+  app.querySelectorAll('[data-star]').forEach(b=>b.onclick=()=>{const n=+b.dataset.star;rate((ratings[idx]||0)===n?0:n)});
+  app.querySelectorAll('[data-look]').forEach(b=>b.onclick=()=>{panel=2;preset=+b.dataset.look;command('apply',1)});
+  app.querySelectorAll('input[type=range]').forEach(el=>{
+   bindMouseReset(el,+el.dataset.i);el.onfocus=()=>{panel=1;item=+el.dataset.i;ui()};
+   el.oninput=()=>change(sliders[+el.dataset.i],+el.value,false);
+  });app.querySelectorAll('[data-grade]').forEach(el=>{bindMouseReset(el,gradingStart+Number(el.dataset.grade));bindGrade(el)});
+ }
+ selectPhoto(idx);
 }
 function press(id){const c=controls.find(c=>c[0]===id);if(c?.[2])command(c[2],c[3])}
 
@@ -226,11 +253,13 @@ function syncPresetApply(){
  if(!controlsActive()||panel!==2||!chosen){existing?.remove();return}
  const btn=existing||document.createElement('button');
  if(!existing){
+  const keyHint=isKeyboard?keyboardKeyLabels['▲']:'▲';
   btn.className='presetApply';
   btn.dataset.apply='1';
-  btn.setAttribute('aria-label','Apply selected preset (▲)');
-  btn.title='Apply preset · ▲';
+  btn.setAttribute('aria-label','Apply selected preset ('+keyHint+')');
+  btn.title='Apply preset · '+keyHint;
   btn.innerHTML=cap('▲')+'<span>Apply preset</span>';
+  if(isKeyboard)btn.tabIndex=-1;
  }
  if(chosen.nextElementSibling!==btn)chosen.insertAdjacentElement('afterend',btn);
 }
@@ -240,9 +269,11 @@ function ui(){
  app.querySelectorAll('.adjust,.gradeControl').forEach((l,i)=>l.classList.toggle('on',active&&panel===1&&i===item));
  app.querySelectorAll('[data-look]').forEach((b,i)=>{const on=active&&panel===2&&i===preset;b.classList.toggle('chosen',on);b.setAttribute('aria-pressed',on)});
  app.querySelectorAll('.railTitle .tabNavSlot').forEach(el=>el.innerHTML=active?tabNavGlyph():'');
- $('#navHint').innerHTML=wheelSwipeMode
-  ?'<span class="hintItem"><span class="wheelIcon" aria-hidden="true">‹<i></i>›</span><span>Tabs</span></span><i class="itemSep" aria-hidden="true"></i><span class="hintItem"><span class="wheelIcon" aria-hidden="true"><i></i></span><span>Browse</span></span>'
-  :action('‹','Left tab')+action('›','Right tab')+'<i class="itemSep" aria-hidden="true"></i><span class="hintItem"><span class="wheelIcon" aria-hidden="true"><i></i></span><span>Browse</span></span>';
+ $('#navHint').innerHTML=isKeyboard
+  ?action('‹','Left tab')+action('›','Right tab')+'<i class="itemSep" aria-hidden="true"></i><span class="hintItem">'+cap('W')+cap('S')+'<span>Browse</span></span>'
+  :wheelSwipeMode
+   ?'<span class="hintItem"><span class="wheelIcon" aria-hidden="true">‹<i></i>›</span><span>Tabs</span></span><i class="itemSep" aria-hidden="true"></i><span class="hintItem"><span class="wheelIcon" aria-hidden="true"><i></i></span><span>Browse</span></span>'
+   :action('‹','Left tab')+action('›','Right tab')+'<i class="itemSep" aria-hidden="true"></i><span class="hintItem"><span class="wheelIcon" aria-hidden="true"><i></i></span><span>Browse</span></span>';
  const ctx=$('#contextKeys');
  if(panel===1){
   ctx.innerHTML=action('▲','Category up')+action('▼','Category down');
@@ -251,13 +282,14 @@ function ui(){
  }else{
   ctx.innerHTML=action('▲','Page up')+action('▼','Page down');
  }
+ if(isKeyboard)app.querySelectorAll('.developTools button').forEach(b=>b.tabIndex=-1);
  sync();
 }
 function sync(){
  if(page!=='editor')return;
  const active=controlsActive();
  $('.darkroom')?.classList.toggle('controlsOn',active);
- app.querySelectorAll('[data-focus]').forEach(b=>b.tabIndex=active?0:-1);
+ app.querySelectorAll('[data-focus]').forEach(b=>b.tabIndex=active&&!isKeyboard?0:-1);
  const tools=$('.developTools');
  if(tools)tools.hidden=!active;
  const edited=[...sliders,...gradeKeys].some(k=>value(k));
@@ -405,8 +437,13 @@ function command(k,n){
  if(k==='rate'){rate((ratings[idx]||0)+n);return}
  if(k==='vertical'){const t=activeTone();if(panel===1&&t)grade(t,value(t+' X'),value(t+' Y')+n);return}
  if(k==='wheel'||k==='slide'){
-  if(panel===2){preset=clamp(preset+n,0,presets.length-1);ui();$('[data-look="'+preset+'"]').scrollIntoView({block:'nearest'});$('.presetApply')?.scrollIntoView({block:'nearest'});return}
-  if(k==='wheel'){item=clamp(item+n,0,sliders.length-1);ui();const selected=app.querySelector('.adjust.on,.gradeControl.on');const group=selected.closest('details');if(group)group.open=true;selected.scrollIntoView({block:'nearest'})}
+  if(panel===2){
+   preset=clamp(preset+n,0,presets.length-1);ui();
+   if(preset===0)$('.presetsPane .railBody').scrollTop=0;
+   else{$('[data-look="'+preset+'"]').scrollIntoView({block:'nearest'});$('.presetApply')?.scrollIntoView({block:'nearest'})}
+   return;
+  }
+  if(k==='wheel'){item=clamp(item+n,0,sliders.length-1);ui();const selected=app.querySelector('.adjust.on,.gradeControl.on');const group=selected.closest('details');if(group)group.open=true;if(item===0)$('#controls').scrollTop=0;else{if(selected===group?.querySelector('.adjust,.gradeControl'))group.querySelector('summary')?.scrollIntoView({block:'nearest'});selected.scrollIntoView({block:'nearest'})}}
   else if(activeTone()){const t=activeTone();grade(t,value(t+' X')+n,value(t+' Y'))}else change(sliders[item],value(sliders[item])+n);
   return;
  }
@@ -551,9 +588,101 @@ function bindSurface(el,kind){
  el.onwheel=e=>{e.preventDefault();if(kind==='wheel'){const n=Math.sign(e.deltaY);send('wheel',n);detents(n,el)}else{send('slide',Math.sign(e.deltaX));send('vertical',Math.sign(e.deltaY))}};
 }
 
+function bindTrackpad(el){
+ lockAbort?.abort();
+ lockAbort=new AbortController();
+ let finger=null,start=null,last=null,moved=false,rx=0,ry=0,previousTap=null,lockPress=null,lastMove=performance.now(),skipSpike=false,lockSupported=Boolean(el.requestPointerLock);
+ const point=e=>({x:e.clientX,y:e.clientY,t:e.timeStamp});
+ const tryLock=()=>{
+  if(document.pointerLockElement===el||!lockSupported||!el.requestPointerLock)return false;
+  try{
+   const res=el.requestPointerLock();
+   if(res&&typeof res.catch==='function')res.catch(err=>{if(err?.name==='NotSupportedError')lockSupported=false});
+   return true;
+  }catch{lockSupported=false;return false}
+ };
+ const syncLock=()=>{
+  if(!el.isConnected)return;
+  const locked=document.pointerLockElement===el;
+  el.classList.toggle('locked',locked);
+  rx=ry=0;lastMove=performance.now();skipSpike=locked;lockPress=null;
+  if(locked){previousTap=null;finger=null;el.classList.remove('pressed')}
+ };
+ document.addEventListener('pointerlockchange',syncLock,{signal:lockAbort.signal});
+ syncLock();
+ tryLock();
+ el.onmousedown=e=>{
+  if(e.button!==0)return;
+  if(document.pointerLockElement===el){
+   lockPress={t:e.timeStamp,dist:0};
+   return;
+  }
+  tryLock();
+ };
+ el.onmousemove=e=>{
+  if(document.pointerLockElement!==el)return;
+  const dx=e.movementX||0,dy=e.movementY||0;
+  if(skipSpike){skipSpike=false;if(Math.hypot(dx,dy)>120){lastMove=e.timeStamp;return}}
+  if(!dx&&!dy)return;
+  const dt=Math.max(1,e.timeStamp-lastMove);lastMove=e.timeStamp;
+  if(lockPress)lockPress.dist+=Math.hypot(dx,dy);
+  if(Math.hypot(dx,dy)>=6)previousTap=null;
+  const gain=.07+.16*Math.min(1,Math.hypot(dx,dy)/dt);
+  rx+=dx*gain*2.5;ry+=dy*gain*2.5;
+  const nx=Math.trunc(rx),ny=Math.trunc(ry);rx-=nx;ry-=ny;
+  if(nx)command('slide',nx);
+  if(ny)command('vertical',ny);
+ };
+ el.onmouseup=e=>{
+  if(document.pointerLockElement!==el||e.button!==0||!lockPress)return;
+  const press=lockPress;lockPress=null;
+  if(press.dist<6){
+   if(previousTap&&e.timeStamp-previousTap.t<350){
+    previousTap=null;command('reset',1);
+   }else{
+    previousTap={t:e.timeStamp};
+   }
+  }else previousTap=null;
+ };
+ el.onpointerdown=e=>{
+  if(document.pointerLockElement===el||lockSupported)return;
+  if(finger!==null||e.button!==0)return;
+  finger=e.pointerId;el.setPointerCapture(finger);start=last=point(e);
+  moved=false;rx=ry=0;el.classList.add('pressed');
+ };
+ el.onpointermove=e=>{
+  if(document.pointerLockElement===el||e.pointerId!==finger)return;
+  const p=point(e);
+  if(!moved&&Math.hypot(p.x-start.x,p.y-start.y)<6)return;
+  moved=true;previousTap=null;
+  const dx=p.x-last.x,dy=p.y-last.y,dt=Math.max(1,p.t-last.t);last=p;
+  const gain=e.pressure>0&&e.pressure!==.5?.06+.36*e.pressure:.07+.16*Math.min(1,Math.hypot(dx,dy)/dt);
+  rx+=dx*gain*2.5;ry+=dy*gain*2.5;
+  const nx=Math.trunc(rx),ny=Math.trunc(ry);rx-=nx;ry-=ny;
+  if(nx)command('slide',nx);
+  if(ny)command('vertical',ny);
+ };
+ el.onpointerup=e=>{
+  if(document.pointerLockElement===el||e.pointerId!==finger)return;
+  finger=null;el.classList.remove('pressed');
+  const p=point(e);
+  if(!moved){
+   if(previousTap&&p.t-previousTap.t<350&&Math.hypot(p.x-previousTap.x,p.y-previousTap.y)<28){
+    previousTap=null;command('reset',1);
+   }else{
+    previousTap=p;
+   }
+  }else previousTap=null;
+ };
+ el.onpointercancel=()=>{finger=null;el.classList.remove('pressed');previousTap=null};
+ el.onlostpointercapture=()=>{finger=null;el.classList.remove('pressed')};
+ el.onwheel=e=>e.preventDefault();
+ el.ondblclick=e=>e.preventDefault();
+}
+
 function send(k,n){if(page==='editor'){command(k,n);return}if(!n&&!['panel','absolute','preview','stars','gradeX','gradeY'].includes(k))return;const tail=queue.at(-1);if(tail&&['wheel','slide','vertical'].includes(k)&&tail[0]===k&&Math.sign(tail[1])===Math.sign(n)&&Math.abs(tail[1]+n)<1000)tail[1]+=n;else queue.push([k,n]);if(!busy){clearTimeout(timer);pump(gen)}}
 async function pump(v){if(v!==gen||!room||busy)return;busy=true;if(!packet)packet=queue.length?{commands:queue.splice(0,80),packet:room.key.slice(0,16)+"-"+String(++seq)}:{commands:[],packet:"heartbeat"};let delay=3000;try{const fast=packet.commands.length&&await peer?.deliver(packet);if(!fast){await api('send',{...room,...packet});lastHeartbeat=Date.now()}else if(Date.now()-lastHeartbeat>3000){lastHeartbeat=Date.now();api('send',{...room,commands:[],packet:'heartbeat'}).catch(()=>{})}if(v!==gen)return;packet=null;delay=queue.length?0:3000}catch(e){if(v!==gen)return;if([403,404].includes(e.status)){room=null;document.body.classList.remove('paired');pairing(e.message);return}delay=480}finally{if(v===gen)busy=false}timer=setTimeout(()=>pump(v),delay)}
-async function route(){photoAbort?.abort();photoVersion++;source=null;inputFrame=null;developer?.terminate();developer=null;renderBusy=false;stopTicks();peer?.close();peer=null;direct=false;isCombined=false;const next=location.hash.slice(1)||'home';if(page==='editor'&&room)api('close',room).catch(()=>{});if(page==='controller'&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});clearTimeout(timer);room=null;connected=false;busy=false;modal='';gen++;page=next==='combined'?'editor':next;document.body.classList.remove('paired');window.scrollTo(0,0);if(next==='controller')pairing();else if(page==='editor')editor(next==='combined');else home()}
+async function route(){lockAbort?.abort();lockAbort=null;if(document.pointerLockElement)document.exitPointerLock?.();photoAbort?.abort();photoVersion++;source=null;inputFrame=null;developer?.terminate();developer=null;renderBusy=false;stopTicks();peer?.close();peer=null;direct=false;isCombined=false;isKeyboard=false;const next=location.hash.slice(1)||'home';if(page==='editor'&&room)api('close',room).catch(()=>{});if(page==='controller'&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});clearTimeout(timer);room=null;connected=false;busy=false;modal='';gen++;page=next==='combined'||next==='keyboard'?'editor':next;document.body.classList.remove('paired');window.scrollTo(0,0);if(next==='controller')pairing();else if(page==='editor')editor({combined:next==='combined',keyboard:next==='keyboard'});else home()}
 document.addEventListener('keydown',e=>{
  if(page!=='editor'||modal||e.altKey)return;
  const k=e.key.toUpperCase();
@@ -565,16 +694,32 @@ document.addEventListener('keydown',e=>{
   return;
  }
  if(!controlsActive())return;
+ if(isKeyboard){
+  const code=e.code?.toUpperCase();
+  const binding=keyboardBindings[k]||(code==='BACKQUOTE'||code==='SPACE'?keyboardBindings[code]:null);
+  if(binding){
+   e.preventDefault();
+   if(e.repeat&&['before','copy','paste','stars'].includes(binding[0]))return;
+   command(binding[0],binding[1]);
+   return;
+  }
+  const arrows={ARROWUP:['wheel',-1],ARROWDOWN:['wheel',1],ARROWLEFT:['navigate',-1],ARROWRIGHT:['navigate',1]};
+  if(arrows[k]){e.preventDefault();command(...arrows[k])}
+  return;
+ }
  if(controls.some(c=>c[0]===k&&c[2])){e.preventDefault();press(k);return}
  const arrows={ARROWUP:['wheel',-1],ARROWDOWN:['wheel',1],ARROWLEFT:['navigate',-1],ARROWRIGHT:['navigate',1]};
  if(arrows[k]){e.preventDefault();command(...arrows[k])}
+});
+document.addEventListener('keyup',e=>{
+ if(page==='editor'&&isKeyboard&&!modal&&(e.key===' '||e.code==='Space'))e.preventDefault();
 });
 document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
 document.addEventListener('gesturechange',e=>e.preventDefault(),{passive:false});
 document.addEventListener('gestureend',e=>e.preventDefault(),{passive:false});
 document.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
-document.addEventListener('dblclick',e=>{if(e.target.closest('.device,.console'))e.preventDefault()},{passive:false});
+document.addEventListener('dblclick',e=>{if(e.target.closest('.device,.console,.trackpadSurface'))e.preventDefault()},{passive:false});
 try{catalog=await (await fetch('/photos/raw-catalog.json',{cache:'no-cache'})).json();await route();addEventListener('hashchange',route)}catch{app.textContent='The sample collection could not load. Reload the page to try again.'}
 
 
