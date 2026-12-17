@@ -1,10 +1,23 @@
 # EditBox: An input system for quickly and comfortably editing photos
+Our group's goal was to make photo editing more intuitive, efficient, and physically comfortable, through a non-cursor-based input system.
+With EditBox, we present two main input systems, a hardware controller that can connect with an external device (which we prototyped through an iPad site), and a laptop-based input system that uses the keyboard and trackpad.
 
-![Editor Screenshot](GithubImages/editor.png)
-![Controller Screenshot](GithubImages/controller.png)
+Made for INFO 463 Input & Interaction, Fall 2026 at the University of Washington.
+
+## Combined Mode (recommended for iPad):
+The iPad should be held in a "portrait" orientation. This mode shows both the photo editor and the virtual controller at the same time. The virtual controller is fully interactive and is used to test our hardware device design.
+
+![iPad Mode Screenshot](GithubImages/combined.png)
+
+<br/>
+
+## Keyboard Mode (recommended for laptop w/ trackpad):
+This mode maps the buttons from the controller onto the keyboard. There is no cursor on this mode; the trackpad is used to adjust the currently selected setting.
+![Laptop Mpde Screenshot](GithubImages/keyboardMode.png)
+
 
 ## Current demo live here: [https://editbox-woad.vercel.app/](https://editbox-woad.vercel.app/)
-No app download for now, but it's available on the website
+No app download for now, but it's available on the website above
 
 <br></br>
 
